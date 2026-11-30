@@ -24,6 +24,7 @@ Please cite the following if you are to use this application:
         - The -k flag is now leakage-proof: univariate screening runs inside each nested CV fold on the full 2D data; the old whole-dataset _w_prior.csv pre-filter is no longer fed to the ML step (univariate_2d.R still runs for its plots and tables)
         - A bug fixed for ml_svm_nofs.R where the script crashes with repeated sample IDs and the -l flag: conflict_ids undefined
         - A bug fixed for ml_svm.R and cv_ml_svm.R where a failed CV-rRF-FS step crashes on extracting selected features instead of reporting the failure message
+        
       - Other
         - Leakage canary test suite added under data/leakage_canary/: deterministic canary datasets, transform-fit verifier, and a one-command runner (run_canaries.sh)
         - Session summary added: docs/session_leakage_group_awareness_20261128.md
