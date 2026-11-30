@@ -91,6 +91,111 @@ transform_train_test <- function(training, test = NULL, minmax = FALSE, zscore =
   return(list(train = training, test = test, param = param))
 }
 
+# make_cv_folds: stratified K-fold assignment that is group-aware when sample
+# IDs repeat (multiple rows per sample).
+# - unique sampleids: row-level folds stratified by class (legacy behaviour)
+# - repeated sampleids: every unique sampleid is assigned to exactly one fold,
+#   stratified by that sample's (single) class label, so no sample's rows are
+#   split across folds.
+make_cv_folds <- function(sampleids, y, k) {
+  y <- factor(y)
+  if (length(unique(sampleids)) == length(sampleids)) {
+    folds <- integer(length(y))
+    for (l in levels(y)) {
+      idx <- which(y == l)
+      idx <- idx[sample(length(idx))]
+      folds[idx] <- rep_len(1:k, length(idx))
+    }
+  } else {
+    g <- unique(sampleids)
+    gy <- y[!duplicated(sampleids)]
+    folds_g <- integer(length(g))
+    for (l in levels(y)) {
+      gl <- g[gy == l]
+      gl <- gl[sample(length(gl))]
+      folds_g[match(gl, g)] <- rep_len(1:k, length(gl))
+    }
+    folds <- folds_g[match(sampleids, g)]
+  }
+  return(folds)
+}
+
+# group_aware_svm_cv: leak-free, group-aware single-level CV estimate of the
+# final model. Replaces rbioClass_svm_cv, whose outer folds are row-level
+# (rows of the same sample can land on both sides of a fold) and whose input
+# already carries a transform fitted outside the folds. Here, per fold:
+#   1. the minmax/zscore transform is fit on the fold's training rows only,
+#   2. the model is trained on the fold's training rows (group-aware inner
+#      tuning CV via sampleIds),
+#   3. predictions are collected on the held-out fold.
+# dfm: data.frame with columns "y", "sampleid" and (a subset of) the feature
+#      columns, in RAW (untransformed) form.
+# Returns an object of class "rbiosvm_cv" with the same cv.models structure
+# (cv_test_data / cv_svm_model / cv.accuracy per fold, named cv_fold_i) that
+# rbioClass_svm_cv_roc_auc and rbioClass_svm_cv_roc_auc_mean expect.
+group_aware_svm_cv <- function(dfm, k, minmax = FALSE, zscore = FALSE,
+                               kernel = "radial", tune.method = "cross",
+                               tune.cross.k = 10, tune.boot.n = 10,
+                               parallelComputing = FALSE, n_cores = 1,
+                               clusterType = "FORK", verbose = FALSE) {
+  y <- droplevels(dfm$y)
+  feat_cols <- setdiff(names(dfm), c("y", "sampleid"))
+  has_grp <- length(unique(dfm$sampleid)) < nrow(dfm)
+  folds <- make_cv_folds(dfm$sampleid, y, k)
+  cv.list <- vector(mode = "list", length = k)
+  accu <- numeric(k)
+  for (i in 1:k) {
+    tr_i <- dfm[folds != i, ]
+    te_i <- dfm[folds == i, ]
+    if (nrow(tr_i) == 0 || nrow(te_i) == 0) {
+      # fold is empty (fewer samples than folds): mark as error, consumers skip
+      err <- try(stop(paste0("CV fold ", i, " is empty.")), silent = TRUE)
+      class(err) <- "simpleError"
+      cv.list[[i]] <- err
+      accu[i] <- NA
+      next
+    }
+    Xtr <- tr_i[, feat_cols, drop = FALSE]
+    Xte <- te_i[, feat_cols, drop = FALSE]
+    if (isTRUE(minmax) || isTRUE(zscore)) {
+      fit_i <- fit_dat_transform(Xtr, minmax = minmax, zscore = zscore)
+      Xtr <- fit_i$transformed
+      Xte <- apply_dat_transform(Xte, fit_i$param)
+    }
+    cv_m <- rbioClass_svm(
+      x = Xtr, y = factor(tr_i$y, levels = levels(y)),
+      center.scale = FALSE, kernel = kernel, svm.cross.k = 0,
+      tune.method = tune.method, tune.cross.k = tune.cross.k, tune.boot.n = tune.boot.n,
+      sampleIds = if (has_grp) tr_i$sampleid else NULL,
+      n_cores = n_cores, verbose = FALSE
+    )
+    pred <- predict(cv_m, newdata = Xte)
+    accu[i] <- mean(pred == te_i$y)
+    cv_test_data <- te_i[, "y", drop = FALSE]
+    cv_test_data[, feat_cols] <- Xte
+    cv.list[[i]] <- list(cv_svm_model = cv_m, cv.accuracy = accu[i], cv_test_data = cv_test_data)
+  }
+  names(cv.list) <- paste0("cv_fold_", 1:k)
+  if (verbose) {
+    cat("Group-aware CV folds: ",
+        ifelse(has_grp, "ON (sampleid-level)", "OFF (row-level, unique sample IDs)"), "\n")
+  }
+  valid <- which(is.finite(accu))
+  out <- list(
+    cv.fold = folds,
+    model.type = "classification",
+    tot.accuracy.summary = if (length(valid) > 1)
+      c(mean(accu[valid]), sd(accu[valid]), sd(accu[valid]) / sqrt(length(valid)))
+    else if (length(valid) == 1) c(accu[valid], NA, NA)
+    else c(NA, NA, NA),
+    accuracy = accu,
+    cv.models = cv.list
+  )
+  names(out$tot.accuracy.summary) <- c("mean", "sd", "sem")
+  class(out) <- "rbiosvm_cv"
+  return(out)
+}
+
 # load_dat_process_config: read the data processing config RData produced by the
 # input-processing step and return the minmax / zscore flags as logicals.
 # Falls back to list(minmax = FALSE, zscore = FALSE) if the file is missing.

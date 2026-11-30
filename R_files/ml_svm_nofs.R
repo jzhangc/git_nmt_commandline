@@ -137,6 +137,7 @@ has_repeated_sampleid <- length(unique(ml_dfm$sampleid)) < nrow(ml_dfm)
 
 if (has_repeated_sampleid) {
   id_classes <- aggregate(y ~ sampleid, data = ml_dfm, FUN = function(x) length(unique(x)))
+  conflict_ids <- id_classes$sampleid[id_classes$y > 1]
   if (length(conflict_ids) > 0) {
     ERROR_FLAG <- "conflicting_sampleid\n"
     cat(ERROR_FLAG)
@@ -171,6 +172,7 @@ if (has_repeated_sampleid) {
 # then applied to both training and test rows, so no statistics from the test set
 # leak into the model. Flags are read from the data processing config written by
 # the input-processing step.
+training_raw <- training # raw (untransformed) copy, kept for the group-aware CV estimate below
 tr <- load_dat_process_config(RES_OUT_DIR, CONFIG_LIST$MAT_FILE_NO_EXT)
 tt <- transform_train_test(training, test, minmax = tr$minmax, zscore = tr$zscore)
 training <- tt$train
@@ -212,12 +214,18 @@ svm_m <- rbioClass_svm(
 )
 
 # CV modelling
+# Leak-free, group-aware CV estimate of the final model. Replaces
+# rbioClass_svm_cv, whose outer folds are row-level (rows of the same sample
+# can land on both sides of a fold) and whose input already carried a transform
+# fitted outside the folds. Here the outer folds keep sampleid groups intact
+# (when rows share a sampleid) and the minmax/zscore transform is fit on each
+# fold's training rows only.
 sink(file = paste0(CONFIG_LIST$MAT_FILE_NO_EXT, "_svm_results.txt"), append = TRUE)
 cat("\n\n------ CV modelling ------\n")
-svm_m_cv <- rbioClass_svm_cv(
-  x = svm_training[, -1], y = factor(svm_training$y, levels = unique(svm_training$y)),
-  center.scale = CONFIG_LIST$SVM_CV_CENTRE_SCALE, kernel = CONFIG_LIST$SVM_CV_KERNEL,
-  cross.k = CONFIG_LIST$SVM_CROSS_K, cross.best.model.method = CONFIG_LIST$SVM_CV_BEST_MODEL_METHOD,
+svm_m_cv <- group_aware_svm_cv(
+  dfm = training_raw,
+  k = CONFIG_LIST$SVM_CROSS_K, minmax = tr$minmax, zscore = tr$zscore,
+  kernel = CONFIG_LIST$SVM_CV_KERNEL,
   tune.method = CONFIG_LIST$SVM_CV_TUNE_METHOD, tune.cross.k = CONFIG_LIST$SVM_TUNE_CROSS_K,
   tune.boot.n = CONFIG_LIST$SVM_TUNE_BOOT_N,
   parallelComputing = PSETTING, n_cores = CORES,

@@ -171,6 +171,7 @@ if (has_repeated_sampleid) {
 # then applied to both training and test rows, so no statistics from the test set
 # leak into the model. Flags are read from the data processing config written by
 # the input-processing step.
+training_raw <- training # raw (untransformed) copy, kept for the group-aware CV estimate below
 tr <- load_dat_process_config(RES_OUT_DIR, CONFIG_LIST$MAT_FILE_NO_EXT)
 tt <- transform_train_test(training, test, minmax = tr$minmax, zscore = tr$zscore)
 training <- tt$train
@@ -192,6 +193,13 @@ if (input_n_total_features == 1) {
   cat("WARNING: input data for ML only has one feature. No need for nested CV-rRF-FS-SVM analysis\n")
   svm_rf_selected_features <- names(ml_dfm[, !names(ml_dfm) %in% "y", drop = FALSE])
   rffs_selected_dfm <- ml_dfm
+  # initialize objects that the multi-feature path creates later, so the final
+  # save() below does not fail on missing objects
+  svm_nested_cv_fs <- NULL
+  rffs_nested_cv_auc <- NA
+  final_cv_auc <- NA
+  svm_m_training_svm_roc_auc <- NA
+  svm_m_test_svm_roc_auc <- NA
 } else {
   tryCatch(
     {
@@ -224,18 +232,19 @@ if (input_n_total_features == 1) {
       # assign("ERROR_FLAG", "fs_failure\n", envir = .GlobalEnv)
     }
   )
+  # output to the shell script BEFORE extracting from svm_nested_cv_fs, which
+  # does not exist when the step failed (has to add \n so cat does not output
+  # partial end of line sign: %)
+  if (!is.na(ERROR_FLAG)) {
+    cat(ERROR_FLAG)
+    quit()
+  }
 
   # extract selected features
   svm_rf_selected_features <- svm_nested_cv_fs$selected.features
   rffs_selected_dfm <- ml_dfm[, colnames(ml_dfm) %in% c("sampleid", "y", svm_rf_selected_features)] # training + testing
 }
 sink()
-# output to the shell script
-# has to add \n so cat does not output partial end of line sign: %
-if (!is.na(ERROR_FLAG)) {
-  cat(ERROR_FLAG)
-  quit()
-}
 
 sink(file = paste0(CONFIG_LIST$MAT_FILE_NO_EXT, "_svm_results.txt"), append = TRUE)
 if (input_n_total_features > 1) {
@@ -300,13 +309,19 @@ svm_m <- rbioClass_svm(
 )
 
 # CV modelling
+# Leak-free, group-aware CV estimate of the final model. Replaces
+# rbioClass_svm_cv, whose outer folds are row-level (rows of the same sample
+# can land on both sides of a fold) and whose input already carried a transform
+# fitted outside the folds. Here the outer folds keep sampleid groups intact
+# (when rows share a sampleid) and the minmax/zscore transform is fit on each
+# fold's training rows only.
 sink(file = paste0(CONFIG_LIST$MAT_FILE_NO_EXT, "_svm_results.txt"), append = TRUE)
 cat("\n\n------ CV modelling ------\n")
-svm_m_cv <- rbioClass_svm_cv(
-  x = svm_training[, -1], y = factor(svm_training$y, levels = unique(svm_training$y)),
-  center.scale = CONFIG_LIST$SVM_CV_CENTRE_SCALE,
-  kernel = CONFIG_LIST$SVM_CV_KERNEL, cross.k = CONFIG_LIST$SVM_CROSS_K,
-  cross.best.model.method = CONFIG_LIST$SVM_CV_BEST_MODEL_METHOD,
+feat_sel_cv <- setdiff(svm_rf_selected_features, c("y", "sampleid"))
+svm_m_cv <- group_aware_svm_cv(
+  dfm = training_raw[, c("y", "sampleid", feat_sel_cv), drop = FALSE],
+  k = CONFIG_LIST$SVM_CROSS_K, minmax = tr$minmax, zscore = tr$zscore,
+  kernel = CONFIG_LIST$SVM_CV_KERNEL,
   tune.method = CONFIG_LIST$SVM_CV_TUNE_METHOD, tune.cross.k = CONFIG_LIST$SVM_TUNE_CROSS_K,
   tune.boot.n = CONFIG_LIST$SVM_TUNE_BOOT_N,
   parallelComputing = PSETTING, n_cores = CORES,
@@ -416,6 +431,7 @@ if (input_n_total_features == 1) {
     }
   )
 
+  final_cv_auc <- NA # pre-initialize; overwritten below (guards save() if the block errors early)
   tryCatch(
     {
       cat("-- On final CV models --\n")

@@ -17,6 +17,17 @@ Please cite the following if you are to use this application:
       - Prediction module updates
         - Prediction module for regression model added
 
+    - 0.5.x-20261129
+      - SVM module updates
+        - cv-only modules: nested cross-validation now runs on raw data with group-aware outer folds (sample-ID level) and the data transformation is fit on each fold's training rows only (rbioClass_svm_ncv_fs_v3), preventing info leakage
+        - Final-CV estimate (svm_m_cv) now computed by a new group-aware CV helper (group_aware_svm_cv in dat_transform.R): outer folds keep sample-ID groups intact and the data transformation is fit on each fold's training rows only
+        - The -k flag is now leakage-proof: univariate screening runs inside each nested CV fold on the full 2D data; the old whole-dataset _w_prior.csv pre-filter is no longer fed to the ML step (univariate_2d.R still runs for its plots and tables)
+        - A bug fixed for ml_svm_nofs.R where the script crashes with repeated sample IDs and the -l flag: conflict_ids undefined
+        - A bug fixed for ml_svm.R and cv_ml_svm.R where a failed CV-rRF-FS step crashes on extracting selected features instead of reporting the failure message
+      - Other
+        - Leakage canary test suite added under data/leakage_canary/: deterministic canary datasets, transform-fit verifier, and a one-command runner (run_canaries.sh)
+        - Session summary added: docs/session_leakage_group_awareness_20261128.md
+
     - 0.5.x-20261017
       - Data processing modules updates
         - Data transformation step separated for univariate analysis and ml analysis to prevent info leakage

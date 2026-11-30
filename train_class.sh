@@ -121,7 +121,12 @@ echo -e "\n"
 if [ $KFLAG -eq 1 ]; then
 	dat_ml_file="${OUT_DIR}/OUTPUT/${MAT_FILENAME_WO_EXT}_2D.csv"
 else
-	dat_ml_file="${OUT_DIR}/OUTPUT/${MAT_FILENAME_WO_EXT}_w_prior.csv"
+	# -k: univariate prior knowledge is now incorporated INSIDE each nested CV
+	# fold (RBioFS univariate.fs), instead of the whole-dataset _w_prior.csv
+	# pre-filter. The whole-dataset univariate used test-set labels to select
+	# features (leakage); the in-fold version is leakage-proof and group-aware.
+	dat_ml_file="${OUT_DIR}/OUTPUT/${MAT_FILENAME_WO_EXT}_2D.csv"
+	CVUNI=TRUE
 fi
 # -- file check before next step --
 check_file "$dat_ml_file" "Working data file for ML analysis not found. Program terminated."
@@ -150,8 +155,8 @@ if [ $KFLAG -eq 1 ]; then
 	echo -e "OFF"
 	echo -e "Processing data file: ${COLOUR_GREEN_L}${MAT_FILENAME_WO_EXT}_2D.csv${NO_COLOUR}"
 else
-	echo -e "ON"
-	echo -e "Processing data file: ${COLOUR_GREEN_L}${MAT_FILENAME_WO_EXT}_w_prior.csv${NO_COLOUR}"
+	echo -e "ON (in-fold, leakage-proof)"
+	echo -e "Processing data file: ${COLOUR_GREEN_L}${MAT_FILENAME_WO_EXT}_2D.csv${NO_COLOUR}"
 fi
 echo -en "Univariate reduction for CV-SVM-rRF-FS: "
 if [ $UFLAG -eq 1 ]; then

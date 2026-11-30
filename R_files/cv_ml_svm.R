@@ -131,17 +131,16 @@ ml_dfm <- read.csv(file = DAT_FILE, stringsAsFactors = FALSE, check.names = FALS
 ml_dfm$y <- factor(ml_dfm$y, levels = unique(ml_dfm$y))
 input_n_total_features <- ncol(ml_dfm[, !names(ml_dfm) %in% c("sampleid", "y"), drop = FALSE])
 
-# ------ data transformation (CV-only mode: global fit) ------
-# In CV-only mode there is no train/test split, so the transform is fit on the
-# whole dataset (as before) to keep CV results identical. The fitted parameters are
-# stored in dat_transform_param and applied to new data at prediction time.
+# ------ data transformation (CV-only mode) ------
+# The nested CV below receives the RAW data: rbioClass_svm_ncv_fs_v3 keeps
+# sampleid groups intact across the outer folds and fits the minmax/zscore
+# transform on each outer fold's training rows only (per-fold, leak-free).
+# The final model is fit on the whole dataset (all data = its training set), so
+# a whole-dataset transform is applied right before model fitting; the fitted
+# parameters are stored in dat_transform_param and applied to new data at
+# prediction time.
 tr <- load_dat_process_config(RES_OUT_DIR, CONFIG_LIST$MAT_FILE_NO_EXT)
-if (isTRUE(tr$minmax) || isTRUE(tr$zscore)) {
-  feat_all <- setdiff(names(ml_dfm), c("sampleid", "y"))
-  res_g <- fit_dat_transform(ml_dfm[, feat_all, drop = FALSE], minmax = tr$minmax, zscore = tr$zscore)
-  ml_dfm[, feat_all] <- res_g$transformed
-  dat_transform_param <- res_g$param
-}
+ml_dfm_raw <- ml_dfm # raw copy kept for the group-aware final CV estimate
 
 # ------ internal nested cross-validation and feature selection ------
 error_flag <- NA
@@ -156,13 +155,18 @@ if (input_n_total_features == 1) {
     {
       nested_cv_x <- ml_dfm[, !colnames(ml_dfm) %in% c("sampleid", "y")]
       nested_cv_y <- factor(ml_dfm$y, levels = unique(ml_dfm$y))
-      svm_nested_cv_fs <- rbioClass_svm_ncv_fs(
+      # rbioClass_svm_ncv_fs_v3 (not the base variant): group-aware outer folds
+      # (sampleIds) + per-fold transform (center.scale = TRUE triggers a
+      # minmax/zscore fit on each fold's training rows only)
+      svm_nested_cv_fs <- rbioClass_svm_ncv_fs_v3(
         x = nested_cv_x,
         y = nested_cv_y,
+        sampleIds = ml_dfm$sampleid,
         univariate.fs = CONFIG_LIST$CVUNI, uni.log2trans = CONFIG_LIST$LOG2_TRANS,
         uni.fdr = CONFIG_LIST$UNI_FDR, uni.alpha = CONFIG_LIST$UNI_ALPHA,
         uni.contrast = CONFIG_LIST$CONTRAST,
-        center.scale = CONFIG_LIST$SVM_CV_CENTRE_SCALE,
+        center.scale = isTRUE(tr$minmax) || isTRUE(tr$zscore),
+        zscore = isTRUE(tr$zscore), minmax = isTRUE(tr$minmax),
         kernel = CONFIG_LIST$SVM_CV_KERNEL,
         cross.k = CONFIG_LIST$SVM_CV_CROSS_K,
         tune.method = CONFIG_LIST$SVM_CV_TUNE_METHOD,
@@ -183,18 +187,19 @@ if (input_n_total_features == 1) {
       # assign("error_flag", "fs_failure\n", envir = .GlobalEnv)
     }
   )
+  # output to the shell script BEFORE extracting from svm_nested_cv_fs, which
+  # does not exist when the step failed (has to add \n so cat does not output
+  # partial end of line sign: %)
+  if (!is.na(error_flag)) {
+    cat(error_flag)
+    quit()
+  }
 
   # extract selected features
   svm_rf_selected_features <- svm_nested_cv_fs$selected.features
   rffs_selected_dfm <- ml_dfm[, colnames(ml_dfm) %in% c("sampleid", "y", svm_rf_selected_features)] # training + testing
 }
 sink()
-# output to the shell script
-# has to add \n so cat does not output partial end of line sign: %
-if (!is.na(error_flag)) {
-  cat(error_flag)
-  quit()
-}
 
 sink(file = paste0(CONFIG_LIST$MAT_FILE_NO_EXT, "_svm_results.txt"), append = TRUE)
 if (input_n_total_features > 1) {
@@ -236,6 +241,17 @@ if (input_n_total_features > 1) {
 sink()
 
 
+# ------ whole-dataset transform for the final model (CV-only mode) ------
+# In CV-only mode the whole dataset is the training set of the final model, so
+# fitting the transform on all data here is not a leak for the final artifact
+# (the reported nested-CV numbers above used per-fold transforms instead).
+if (isTRUE(tr$minmax) || isTRUE(tr$zscore)) {
+  feat_all <- setdiff(names(ml_dfm), c("sampleid", "y"))
+  res_g <- fit_dat_transform(ml_dfm[, feat_all, drop = FALSE], minmax = tr$minmax, zscore = tr$zscore)
+  ml_dfm[, feat_all] <- res_g$transformed
+  dat_transform_param <- res_g$param
+}
+
 # ------ SVM modelling ------
 # -- sub set the training/test data using the selected features --
 if (input_n_total_features == 1) {
@@ -256,14 +272,18 @@ svm_m <- rbioClass_svm(
 )
 
 # -- CV modelling --
+# Leak-free, group-aware CV estimate (see group_aware_svm_cv): outer folds keep
+# sampleid groups intact and the transform is fit on each fold's training rows
+# only, using the RAW data (ml_dfm has been transformed in place above).
 sink(file = paste0(CONFIG_LIST$MAT_FILE_NO_EXT, "_svm_results.txt"), append = TRUE)
 cat("\n\n------ CV modelling ------\n")
-# no fs only CV
-svm_m_cv <- rbioClass_svm_cv(
-  x = final_svm_data[, -1], y = factor(final_svm_data$y, levels = unique(final_svm_data$y)),
-  center.scale = CONFIG_LIST$SVM_CV_CENTRE_SCALE, kernel = CONFIG_LIST$SVM_CV_KERNEL, cross.k = CONFIG_LIST$SVM_CROSS_K,
-  cross.best.model.method = CONFIG_LIST$SVM_CV_BEST_MODEL_METHOD,
-  tune.method = CONFIG_LIST$SVM_CV_TUNE_METHOD, tune.cross.k = CONFIG_LIST$SVM_TUNE_CROSS_K, tune.boot.n = CONFIG_LIST$SVM_TUNE_BOOT_N,
+feat_sel_cv <- setdiff(svm_rf_selected_features, c("y", "sampleid"))
+svm_m_cv <- group_aware_svm_cv(
+  dfm = ml_dfm_raw[, c("y", "sampleid", feat_sel_cv), drop = FALSE],
+  k = CONFIG_LIST$SVM_CROSS_K, minmax = tr$minmax, zscore = tr$zscore,
+  kernel = CONFIG_LIST$SVM_CV_KERNEL,
+  tune.method = CONFIG_LIST$SVM_CV_TUNE_METHOD, tune.cross.k = CONFIG_LIST$SVM_TUNE_CROSS_K,
+  tune.boot.n = CONFIG_LIST$SVM_TUNE_BOOT_N,
   parallelComputing = PSETTING, n_cores = CORES,
   clusterType = CPU_CLUSTER,
   verbose = TRUE
