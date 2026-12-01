@@ -56,6 +56,10 @@ names(raw_sample_dfm)[-c(1:2)] <- names(raw_csv[, !names(raw_csv) %in% c(DAT_PRO
 feature_dat <- raw_sample_dfm[, -c(1:2)]
 id_dat <- raw_sample_dfm[, c(1:2)]
 
+# -- remove non-numeric columns (e.g. ID/group columns carried in the csv):
+# -- features must be numeric for the min-max / z-score transform and SVR --
+non_num_cols <- names(feature_dat)[which(!vapply(feature_dat, is.numeric, logical(1L)))]
+feature_dat <- feature_dat[, !names(feature_dat) %in% non_num_cols, drop = FALSE]
 # -- remove columns with only the same value --
 drop_cols <- names(feature_dat)[which(!vapply(feature_dat, function(x) length(unique(x)) > 1, logical(1L)))]
 feature_dat <- feature_dat[, !names(feature_dat) %in% drop_cols, drop = FALSE]

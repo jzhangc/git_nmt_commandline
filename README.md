@@ -17,6 +17,27 @@ Please cite the following if you are to use this application:
       - Prediction module updates
         - Prediction module for regression model added
 
+    - 0.5.x-20261201
+      - SVM module updates
+        - The connectivity (3D .mat) classification pipeline audited and verified leakage-proof and group-aware end-to-end: raw 2D data + flag-only config from input processing, data transformation fit on the training rows only (regular mode) or on each fold's training rows (cv-only mode), group-aware nested CV and group-aware final-CV estimate
+        - The connectivity -k leak (whole-dataset _w_prior.csv pre-filter fed to the ML step with in-fold screening off) fixed: the ML step now always runs on the raw 2D data with in-fold univariate screening, matching the 2D classification modules
+   
+      - Other
+        - Connectivity leakage canary suite added under data/leakage_canary/: deterministic 3D .mat canaries (subject-fingerprint group leak, transform fit, univariate -k), generator (make_canaries_conn.R) and one-command runner (run_canaries_conn.sh); the transform-fit verifier (verify_transform_fit.R) works unchanged for the .mat pipeline
+        - Session summary added: docs/session_20261130_conn_leakage_group_awareness.md
+        - Session docs renamed to the session_YYYYMMDD_*.md naming scheme
+
+    - 0.5.x-20261130
+      - SVM module updates
+        - The -k flag is deprecated: it is now an alias of -u (kept for backward compatibility only) and prints a WARNING at runtime. It is deprecated because, after the 2026-11-26/30 leakage audits, -k behaves exactly like -u, leaving a redundant flag
+        - The regression modules (train_reg.sh, connectivity_ml_reg.sh) now treat -k identically to -u: univariate screening runs inside each nested CV fold on the raw 2D data; the old whole-dataset _w_prior.csv pre-filter (which leaked test-set labels into feature selection) is no longer fed to the ML step, matching the classification modules
+        - A bug fixed for regression 2D input processing where non-numeric columns (e.g. group/ID columns carried in the csv) survived into _2D.csv and crashed the data transformation step (colMeans on a character column); such columns are now dropped from the feature set
+        - -u is the primary univariate prior knowledge option in all modules; the -k/-u mutual-exclusion check is removed (they are the same option now)
+        
+      - Other
+        - Help text updated in all modules: -k documented as deprecated, -u as the primary option
+        - Session summary added: docs/session_20261130_k_option_deprecation.md
+
     - 0.5.x-20261129
       - SVM module updates
         - cv-only modules: nested cross-validation now runs on raw data with group-aware outer folds (sample-ID level) and the data transformation is fit on each fold's training rows only (rbioClass_svm_ncv_fs_v3), preventing info leakage
@@ -27,7 +48,7 @@ Please cite the following if you are to use this application:
         
       - Other
         - Leakage canary test suite added under data/leakage_canary/: deterministic canary datasets, transform-fit verifier, and a one-command runner (run_canaries.sh)
-        - Session summary added: docs/session_leakage_group_awareness_20261128.md
+        - Session summary added: docs/session_20261128_leakage_group_awareness.md
 
     - 0.5.x-20261017
       - Data processing modules updates

@@ -98,12 +98,12 @@ if [ -f "${OUT_DIR}"/OUTPUT/Rplots.pdf ]; then
 fi
 # -- set up variables for output ml data file
 echo -e "\n"
-if [ $KFLAG -eq 1 ]; then
-	dat_ml_file="${OUT_DIR}/OUTPUT/${MAT_FILENAME_WO_EXT}_2D.csv"
-else
-	dat_ml_file="${OUT_DIR}/OUTPUT/${MAT_FILENAME_WO_EXT}_w_prior.csv"
-	# dat_ml_file="${OUT_DIR}/OUTPUT/${MAT_FILENAME_WO_EXT}_ml.csv"
-fi
+# Univariate prior knowledge (flag -u; -k is a deprecated alias) is
+# incorporated INSIDE each nested CV fold (RBioFS univariate.fs) on the raw
+# _2D.csv; CVUNI is set by flag parsing (sys_init_*.sh). The old
+# whole-dataset _w_prior.csv pre-filter used test-set labels to select
+# features (leakage) and is no longer fed to the ML step.
+dat_ml_file="${OUT_DIR}/OUTPUT/${MAT_FILENAME_WO_EXT}_2D.csv"
 # -- file check before next step --
 check_file "$dat_ml_file" "Working data file for ML analysis not found. Program terminated."
 # if ! [ -f "$dat_ml_file" ]; then
@@ -130,14 +130,12 @@ echo -e "\n"
 echo -e "CV-rRF-FS-SVR machine learning (regression)"
 echo -e "=========================================================================="
 echo -en "Univariate prior knowledge incorporation: "
-if [ $KFLAG -eq 1 ]; then
-	echo -e "OFF"
-	echo -e "Processing data file: ${COLOUR_GREEN_L}${MAT_FILENAME_WO_EXT}_2D.csv${NO_COLOUR}"
+if [ $CVUNI == TRUE ]; then
+	echo -e "ON (in-fold, leakage-proof)"
 else
-	echo -e "ON"
-	echo -e "Processing data file: ${COLOUR_GREEN_L}${MAT_FILENAME_WO_EXT}_w_prior.csv${NO_COLOUR}"
-	# echo -e "Processing data file: ${COLOUR_GREEN_L}${MAT_FILENAME_WO_EXT}_ml.csv${NO_COLOUR}"
+	echo -e "OFF"
 fi
+echo -e "Processing data file: ${COLOUR_GREEN_L}${MAT_FILENAME_WO_EXT}_2D.csv${NO_COLOUR}"
 echo -en "Univariate reduction for CV-SVM-rRF-FS: "
 if [ $UFLAG -eq 1 ]; then
 	echo -e "OFF"
@@ -225,7 +223,7 @@ fi
 echo -e "Done!"
 # -- file check and merge config file with svm model file --
 check_file "$svm_model_file" "Final SVR model file not found. Program terminated."
-merge_rdata	"$dat_config_file" "$svm_model_file"
+merge_rdata	"$dat_process_config_file" "$svm_model_file"
 echo -e "SVM analysis results saved to file: ${MAT_FILENAME_WO_EXT}_svm_results.txt\n\n"
 echo -e "$rscript_display" # print the screen display from the R script
 echo -e "=========================================================================="

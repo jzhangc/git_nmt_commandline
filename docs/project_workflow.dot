@@ -15,11 +15,10 @@ digraph NMT_Project_Workflow {
   input -> raw  [label="write raw features"];
   input -> cfg  [label="write flags"];
 
-  // ---- 2. Prior-knowledge / univariate (optional) ----
-  univ [label=<UNIVARIATE / PRIOR KNOWLEDGE (optional)<BR/>univariate*.R  (when -k)<BR/><BR/>-&gt; _w_prior.csv (RAW features)>, fillcolor="#bbdefb"];
-  raw -> univ  [label="-k on", constraint=false];
-  univ -> ml   [label="_w_prior.csv"];
-  raw  -> ml   [label="raw _2D.csv (-k off)"];
+  // ---- 2. Prior-knowledge / univariate (optional; plots/tables only) ----
+  univ [label=<UNIVARIATE (optional)<BR/>univariate*.R  (config: uni_analysis=TRUE)<BR/><BR/>-&gt; _w_prior.csv + sig plots/tables<BR/>(NOT fed to the ML step since the 2026-11-26 audit)>, fillcolor="#bbdefb"];
+  raw -> univ  [label="uni_analysis=TRUE", constraint=false];
+  raw  -> ml   [label="raw _2D.csv (always; -u/-k: univariate screening runs INSIDE each nested CV fold)"];
 
   // ---- 3. ML / CV stage: fit-on-train, apply-to-test ----
   ml [label=<ML / CV STAGE<BR/>ml_svm* &#8789; reg_ml_svm* &#8789; cv_ml_svm*<BR/>(+ _nofs twins)>, fillcolor="#e1bee7"];

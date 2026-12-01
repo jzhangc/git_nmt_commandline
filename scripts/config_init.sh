@@ -202,10 +202,6 @@ if [ $CONF_CHECK -eq 1 ]; then
 else
   echo -e "Variables loaded from the config file:"
 fi
-if  [ $KFLAG -eq 0 ] && [ $uni_analysis == FALSE ]; then
-	echo -e "${COLOUR_YELLOW}WARNING: when -k is set, uni_analysis automatically set to TRUE.${NO_COLOUR}\n"
-	uni_analysis=TRUE
-fi
 # below: place loaders
 echo -e "Random state (0=FALSE)"
 echo -e "\trandom_state=$random_state"

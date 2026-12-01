@@ -118,16 +118,12 @@ if [ -f "${OUT_DIR}"/OUTPUT/Rplots.pdf ]; then
 fi
 # -- set up variables for output ml data file
 echo -e "\n"
-if [ $KFLAG -eq 1 ]; then
-	dat_ml_file="${OUT_DIR}/OUTPUT/${MAT_FILENAME_WO_EXT}_2D.csv"
-else
-	# -k: univariate prior knowledge is now incorporated INSIDE each nested CV
-	# fold (RBioFS univariate.fs), instead of the whole-dataset _w_prior.csv
-	# pre-filter. The whole-dataset univariate used test-set labels to select
-	# features (leakage); the in-fold version is leakage-proof and group-aware.
-	dat_ml_file="${OUT_DIR}/OUTPUT/${MAT_FILENAME_WO_EXT}_2D.csv"
-	CVUNI=TRUE
-fi
+# Univariate prior knowledge (flag -u; -k is a deprecated alias) is
+# incorporated INSIDE each nested CV fold (RBioFS univariate.fs) on the raw
+# _2D.csv; CVUNI is set by flag parsing (sys_init_*.sh). The old
+# whole-dataset _w_prior.csv pre-filter used test-set labels to select
+# features (leakage) and is no longer fed to the ML step.
+dat_ml_file="${OUT_DIR}/OUTPUT/${MAT_FILENAME_WO_EXT}_2D.csv"
 # -- file check before next step --
 check_file "$dat_ml_file" "Working data file for ML analysis not found. Program terminated."
 # if ! [ -f "$dat_ml_file" ]; then
@@ -151,13 +147,12 @@ echo -e "\n"
 echo -e "CV-rRF-FS-SVM machine learning"
 echo -e "=========================================================================="
 echo -en "Univariate prior knowledge incorporation: "
-if [ $KFLAG -eq 1 ]; then
-	echo -e "OFF"
-	echo -e "Processing data file: ${COLOUR_GREEN_L}${MAT_FILENAME_WO_EXT}_2D.csv${NO_COLOUR}"
-else
+if [ $CVUNI == TRUE ]; then
 	echo -e "ON (in-fold, leakage-proof)"
-	echo -e "Processing data file: ${COLOUR_GREEN_L}${MAT_FILENAME_WO_EXT}_2D.csv${NO_COLOUR}"
+else
+	echo -e "OFF"
 fi
+echo -e "Processing data file: ${COLOUR_GREEN_L}${MAT_FILENAME_WO_EXT}_2D.csv${NO_COLOUR}"
 echo -en "Univariate reduction for CV-SVM-rRF-FS: "
 if [ $UFLAG -eq 1 ]; then
 	echo -e "OFF"

@@ -21,5 +21,19 @@ update the zscore and minmax transformation behavior as following: (1) the order
 
 Based on the final plan, please write a session summary to /docs, and a thorough and detailed instruction (i.e. prompt) as part of the summary. This will help in implementing on a dependency level. 
 
-**debug and update the data transformation code:**
+**debug and update the data transformation code for train_class.sh:**
 RBioFS and e1071mc have all updated with leakage-proof and group aware data handling. Test if the current train_class.sh is now completely leakage-proof and group aware. If not, debug and update the data transformation code to ensure that it is leakage-proof and group aware. USE subagents to delegate and offset context piling. When done, export a session summary to /docs. This will help in understanding the flow of data and how the transformations are applied.
+
+**debug and update the data transformation code for connectivity_ml.sh:**
+train_class.sh has been updated to be leakage-proof and group aware. Test if the current connectivity_ml.sh is now completely leakage-proof and group aware. If not, debug and update the data transformation code to ensure that it is leakage-proof and group aware. USE subagents to delegate and offset context piling. When done, export a session summary to /docs. This will help in understanding the flow of data and how the transformations are applied. References session summary: docs/session_20261128_leakage_group_awareness.md
+
+**-u and -k options for train_class.sh and connectivity_ml.sh:**
+Now that the leakage-proof and group aware data transformation code is implemented, assess if the -u and -k options are functionally the same. If so, move -k as decremented option and -u as the main option. In this case, -k option is only there for compatibility. Update the help documentation (i.e. -h, --help), and add a WARNING message if users use the deprecated -k option and explain briefly why -k is deprecated. If not, keep both options. Use sub-agents to delegate and offset context piling. When done, export a session summary to /docs. This will help in understanding the flow of data and how the transformations are applied.
+
+**version bump:**
+Update the version number in zzz to 0.5.x-20261201. Update README.md to reflect this version number and IF NEEDED, its content. Finally, commit and push to the nightly branch. 
+
+## documentation updates
+
+**session summary file naming convention:**
+Rename all the session summary files under docs/ to follow the naming convention: docs/session_<YYYYMMDD>_<topic>.md. For example, docs/session_20261128_leakage_group_awareness.md.
