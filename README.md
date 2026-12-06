@@ -2,7 +2,7 @@
 
 Neuro-ML-tools (NMT): A bash application for automating machine learning analysis for neuroimaging connectivity and vectorized 2D tabular data
 
-![NMT Workflow](docs/project_workflow.svg)
+![NMT Workflow](docs/project_workflow_v2.png)
 
 Please cite the following if you are to use this application:
 
@@ -16,6 +16,16 @@ Please cite the following if you are to use this application:
 
       - Prediction module updates
         - Prediction module for regression model added
+
+    - 0.5.x-20261205
+      - SVM module updates
+        - The D1 failure (conn CV-only with in-fold univariate stopping mid nested CV) is resolved: root cause was the RBioFS pcutoff boundary bug (a strict P.Value < pcutoff comparison excluded the sole FDR survivor, triggering the designed fs_failure exit path); fixed in RBioFS 0.8.3-20261202 and mirrored in the whole-dataset univariate screens (univariate*.R: the single-contrast FDR branch now uses P.Value <= pcutoff)
+        - The leakage canary suite is extended with U2 (group canary with -u, the D1 case): post-fix contract is exit 0 with an honest nested-CV AUC (never ~1.0) and a saved model file
+        - Phase 3 verification matrix executed with all runs green: full conn canary suite (G1, T1, T2, U1, U2), 2D classification canary, and the regression pipeline pass end-to-end; RBioFS package tests pass (170 PASS / 0 FAIL). D1 is resolved end-to-end
+      - Figure updates
+        - New workflow diagram v2 (docs/project_workflow_v2.png, .svg, .dot): publication-ready cluster-organized layout reflecting the current pipeline state (-u as the primary option with -k deprecated, group-aware CV via group_aware_svm_cv, D1 status); the README now displays the v2 diagram
+      - Other
+        - Session summaries added: docs/session_20261202_d1_root_cause_and_fix_plan.md, docs/session_20261205_phase2_repo_changes.md, docs/session_20261205_phase3_verification_matrix.md, docs/session_20261205_project_workflow_v2_diagram.md
 
     - 0.5.x-20261201
       - SVM module updates

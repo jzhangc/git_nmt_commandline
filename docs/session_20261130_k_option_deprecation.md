@@ -200,3 +200,80 @@ mkdir -p $T/r2
 bash train_class.sh -i data/leakage_canary/canary_data/canary_group.csv \
   -s subjectid -g groupid -c "TC-HC" -k -u -x -o $T/r2
 ```
+
+## D1 follow-up: root cause identified (2026-12-02, forensic re-examination)
+
+The D1 residual above is a **misdiagnosis**: R did not hard-terminate. The R5 run
+(`connectivity_ml.sh -k -x` on `canary_conn_group.mat`) completed all 10 outer
+folds of the nested CV and exited through the designed `fs_failure` path
+(`R_files/cv_ml_svm.R:184-196`: the error handler sets `error_flag` and `quit()`s
+before the model is saved; the shell then fails at the model-file check,
+`connectivity_ml.sh:271`). Total wall time was 1m44s. The failure is fully
+recorded in `$T/r5/OUTPUT/canary_conn_group_svm_results.txt`:
+`Error in nested_cvfs_func(i): task 3 failed - "No statistically significant
+features found. Try running with larger uni.alpha value, or univariate.fs =
+FALSE."`
+
+Evidence:
+
+1. **The exit is the designed fs_failure path.** The console log shows the
+   "CV-rRF-FS-SVM feature selection step failed" message and the `fs_failure`
+   token, then the shell's model-file check fails. No signal, no timeout, no
+   lost process.
+2. **All 10 outer folds ran, not ~6.** `foreach(..., .errorhandling = "stop")
+   %do%` (verified empirically: with a failure at iteration 3, iterations 1, 2,
+   4 and 5 all run before the error is thrown) runs every iteration and reports
+   only the *first* failure after the loop completes. Folds 4-10 therefore ran
+   after fold 3's screen failure. The "after outer fold ~6/10" reading came from
+   the last FS artifacts on disk (`svm_nested_iter_{5,6}.*`): folds 7-10 produced
+   no artifacts because they stopped at the univariate screen, before
+   `rbioFS_rf_initialFS` writes anything.
+3. **No crash report exists** (`~/Library/Logs/DiagnosticReports/`, including
+   `Retired/`): a native segfault in R would have left an `.ips` file.
+4. **No OOM.** `PSETTING=FALSE` (no `-p` flag) means the nested CV ran
+   single-process and fully sequential (`%do%` throughout); the whole pipeline
+   took 1m44s.
+
+Root cause (RBioFS, in-fold univariate screen): in `rbioClass_svm_ncv_fs_v3` and
+the base/v2/legacy twins (`git_RBioFS/RBioFS/R/rbioClass_svm.R:663,1270,1868`,
+`R/legacy.R:328`):
+
+```r
+if (uni.fdr) {
+    sig_idx <- which(cv_fit_dfm$adj.P.Val <= uni.alpha)
+    if (length(sig_idx) < 1) pcutoff <- uni.alpha
+    else pcutoff <- max(cv_fit_dfm$P.Value[sig_idx])
+}
+uni_sig_fs <- cv_fit_dfm[which(cv_fit_dfm$P.Value < pcutoff), "feature"]
+```
+
+When **exactly one** feature passes FDR, `pcutoff` equals that feature's own raw
+P, and the strict `<` excludes it, so zero features are selected and the fold
+stops. The group canary is a deliberately weak signal (16-bit subject
+fingerprint over 120 edges), so "exactly one FDR survivor per fold" is the norm
+there. Per-fold replication (seed 1, same package internals) matches the R5 log
+10/10:
+
+| fold | FDR pass | selected | R5 log |
+|---|---|---|---|
+| 1, 2 | 3 | 2 | `initialFS` -> randomForest C error (caught, fallback to all features) |
+| 3, 4, 7, 9, 10 | 1 | 0 | silent stop at the screen (fold 3 = the reported error) |
+| 5, 6 | 0 | 15, 18 | FS completed (artifacts + `Done!`) |
+| 8 | 2 | 1 | `initialFS` -> "only one feature detected" (caught) |
+
+The designed `-u` canary (U1, `canary_conn_uk.mat`, stronger signal) passes
+because its folds do not land on the edge, which is why the path looked healthy
+in the 2026-11-30 conn canary suite and failed in R5.
+
+Secondary defects found in the same forensics (fix details in
+`docs/session_20261202_d1_root_cause_and_fix_plan.md`):
+
+- randomForest C-level `cptable` error on p=2 feature sets (folds 1-2); caught
+  by the per-fold tryCatch (fallback = all features) but should be guarded.
+- Deferred error propagation in the outer FS loop: a fold-1 failure still runs
+  folds 2-10 first, wasting compute and producing logs that read like progress
+  past the failure point.
+- The same pcutoff edge in this repo's `R_files/univariate*.R` screens
+  (plots/`_w_prior.csv`-only since the 2026-11-26 audit, so low severity).
+- The `CVUNI=FALSE` baseline slowness (>15 min on this canary; nofs conn canary
+  8h23m) remains a separate pre-existing performance issue, not part of D1.

@@ -31,7 +31,38 @@ train_class.sh has been updated to be leakage-proof and group aware. Test if the
 Now that the leakage-proof and group aware data transformation code is implemented, assess if the -u and -k options are functionally the same. If so, move -k as decremented option and -u as the main option. In this case, -k option is only there for compatibility. Update the help documentation (i.e. -h, --help), and add a WARNING message if users use the deprecated -k option and explain briefly why -k is deprecated. If not, keep both options. Use sub-agents to delegate and offset context piling. When done, export a session summary to /docs. This will help in understanding the flow of data and how the transformations are applied.
 
 **version bump:**
-Update the version number in zzz to 0.5.x-20261201. Update README.md to reflect this version number and IF NEEDED, its content. Finally, commit and push to the nightly branch. 
+Update the version number in zzz to 0.5.x-20261201. Update README.md to reflect this version number and IF NEEDED, its content. Finally, commit and push to the nightly branch.  
+
+## Residual fixes
+
+**D1:**
+
+Please see the following issue that was found by R5 (ref: docs/session_20261130_k_option_deprecation.md):
+D1 (found by R5): conn CV-only with in-fold univariate (cv_ml_svm.R + rbioClass_svm_ncv_fs_v3, univariate.fs=TRUE) hard- terminates R mid nested CV (after outer fold ~6/10) with no error message — not catchable by the tryCatch in cv_ml_svm.R, no crash report found. Pre-existing: this path is only reachable via -u (old -k for conn ran CVUNI=FALSE), so the deprecation did not change who hits it. A baseline CVUNI=FALSE run did not crash but timed out at ~15 min (slow, separate issue). Needs a dedicated RBioFS/package-level investigation.
+
+Assess and come up with a plan to fix this issue.
+
+**D1 fix: phase 2**
+Please implement the phase 2 plan "Phase 2 prompt: repo changes (git_nmt_commandline)" from here: docs/session_20261202_d1_root_cause_and_fix_plan.md
+
+Context: Phase 1 plan has been implmented for RBioFS. 
+
+Use sub-agents to delegate and offset context piling. When done, export a session summary to /docs.
+
+**D1 fix: phase 3**
+Please implement the phase 3 plan "Phase 3 prompt: verification matrix" from here: docs/session_20261202_d1_root_cause_and_fix_plan.md
+
+Context: Phase 1 and 2 plans have been implemented for RBioFS and this repo, respectively. 
+
+Use sub-agents to delegate and offset context piling, if needed. When done, export a session summary to /docs.
+
+## flowchart updates
+
+**update the flowchart:**
+change the flowchart in docs/project_workflow.png (dot file: docs/project_workflow.dot) to reflect the latest changes in the repo. requirements: (1) fix some texts in the text boxes that contain html tags, (2) the graph looks pretty messy: cleanup the layout (inspect both the image and the dot file), (3) make sure all elements are properly aligned and publication ready, (4) instead of using the default graphviz layout, use a more publication-ready layout (e.g. dot, neato, fdp, sfdp, twopi, circo), (5) instead of replacing the current flowchart, create a new flowchart with the name project_workflow_v2.png, and (6) export a session summary to /docs.
+
+**update the github README.md:**
+Replace the original flowchart in the README.md with the new flowchart (project_workflow_v2.png). Bump the version number to 0.5.x-20261205. Update README.md to reflect the changes up to the current state, and following the existing format. Commit and push to the nightly branch.
 
 ## documentation updates
 
