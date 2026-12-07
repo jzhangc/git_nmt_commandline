@@ -56,6 +56,14 @@ Context: Phase 1 and 2 plans have been implemented for RBioFS and this repo, res
 
 Use sub-agents to delegate and offset context piling, if needed. When done, export a session summary to /docs.
 
+**Recommendation fix:**
+Please assess the recommendation fix "Recommendation (not done, out of scope)" from here: docs/session_20261130_k_option_deprecation.md. Come up with the plan to implement the recommendation fix. Produce a session summary to /docs. The Session summary should include a detailed instruction (i.e. prompt) to implement the recommendation fix. 
+
+Assess if the recommendation fix is feasible to implement, here: docs/session_20261205_numeric_y_validation_plan.md. If so, implement the recommendation fix. Use sub-agents to delegate and offset context piling, if needed. When done, export a session summary to /docs.
+
+**version bump:**
+Update the version number in zzz to 0.5.x-20261206. Update README.md to reflect updates up to the current state, following the existing format. Finally, commit and push to the nightly branch.  
+
 ## flowchart updates
 
 **update the flowchart:**

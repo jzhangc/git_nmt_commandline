@@ -17,11 +17,20 @@ Please cite the following if you are to use this application:
       - Prediction module updates
         - Prediction module for regression model added
 
+    - 0.5.x-20261206
+      - SVM module updates
+        - A pre-existing bug fixed in the connectivity regression pipeline (connectivity_ml_reg.sh): after a full run, the final PLSR validation check looked for *_final_plsda_model.Rdata (classification-era naming) while the PLSR step saves *_final_plsr_model.Rdata, so every conn-regression run terminated with "Final PLSR model file not found" after the whole ML pipeline had completed; the check and the results display now use the PLSR naming (matching train_reg.sh)
+
+      - Other
+        - Session summaries added: docs/session_20261205_numeric_y_validation_plan.md, docs/session_20261206_numeric_y_validation_and_plsr_filename_fix.md
+        - dev prompt file renamed docs/dev_rompts.md -> docs/dev_prompts.md (typo fix) and extended with the numeric-y validation and version bump prompts
+
     - 0.5.x-20261205
       - SVM module updates
         - The D1 failure (conn CV-only with in-fold univariate stopping mid nested CV) is resolved: root cause was the RBioFS pcutoff boundary bug (a strict P.Value < pcutoff comparison excluded the sole FDR survivor, triggering the designed fs_failure exit path); fixed in RBioFS 0.8.3-20261202 and mirrored in the whole-dataset univariate screens (univariate*.R: the single-contrast FDR branch now uses P.Value <= pcutoff)
         - The leakage canary suite is extended with U2 (group canary with -u, the D1 case): post-fix contract is exit 0 with an honest nested-CV AUC (never ~1.0) and a saved model file
         - Phase 3 verification matrix executed with all runs green: full conn canary suite (G1, T1, T2, U1, U2), 2D classification canary, and the regression pipeline pass end-to-end; RBioFS package tests pass (170 PASS / 0 FAIL). D1 is resolved end-to-end
+        - Early numeric-y validation added to both regression input processors (reg_input_dat_process_2d.R, reg_input_dat_process.R): a categorical or logical response column now emits the new non_numeric_y token and fails in seconds with a clear error in train_reg.sh / connectivity_ml_reg.sh, instead of passing input validation and failing deep in the nested CV inside RBioFS (splines::ns()); numeric responses (including integer and ordinal encodings) are unaffected
 
       - Figure updates
         - New workflow diagram v2 (docs/project_workflow_v2.png, .svg, .dot): publication-ready cluster-organized layout reflecting the current pipeline state (-u as the primary option with -k deprecated, group-aware CV via group_aware_svm_cv, D1 status); the README now displays the v2 diagram

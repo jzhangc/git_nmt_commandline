@@ -46,6 +46,10 @@ if (length(unique(raw_csv[, DAT_PROCESS_CONFIG$Y_VAR])) == 1) {
   cat("single_value")
   quit()
 }
+if (!is.numeric(raw_csv[, DAT_PROCESS_CONFIG$Y_VAR])) {
+  cat("non_numeric_y")
+  quit()
+}
 
 y <- raw_csv[, DAT_PROCESS_CONFIG$Y_VAR]
 sampleid <- raw_csv[, DAT_PROCESS_CONFIG$SAMPLEID_VAR]

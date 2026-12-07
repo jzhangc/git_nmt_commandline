@@ -48,6 +48,9 @@ elif [ "$group_summary" == "na_values" ]; then
 elif [ "$group_summary" == "single_value" ]; then
 	echo -e "${COLOUR_RED}\nERROR: only single value detected in the outcome variable. Program terminated.${NO_COLOUR}\n" >&2
 	exit 1
+elif [ "$group_summary" == "non_numeric_y" ]; then
+	echo -e "${COLOUR_RED}\nERROR: the outcome variable (-y) is not numeric. Regression requires a numeric response (continuous or ordinally encoded). Encode categorical responses numerically, or use the classification pipeline instead. Program terminated.${NO_COLOUR}\n" >&2
+	exit 1
 fi
 
 # -- check files anddisplay --

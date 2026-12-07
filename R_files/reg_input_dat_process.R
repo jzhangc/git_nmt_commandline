@@ -62,6 +62,10 @@ if (length(unique(annot[, DAT_PROCESS_CONFIG$Y_VAR])) == 1) {
   cat("single_value")
   quit()
 }
+if (!is.numeric(annot[, DAT_PROCESS_CONFIG$Y_VAR])) {
+  cat("non_numeric_y")
+  quit()
+}
 
 y <- annot[, DAT_PROCESS_CONFIG$Y_VAR]
 sampleid <- annot[, DAT_PROCESS_CONFIG$SAMPLEID_VAR]
