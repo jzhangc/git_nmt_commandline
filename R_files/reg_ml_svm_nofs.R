@@ -125,6 +125,7 @@ if (has_repeated_sampleid) {
 
   training <- ml_dfm[ml_dfm$sampleid %in% train_ids, ]
   training_sampleid <- training$sampleid
+  training_raw <- training # raw (untransformed) copy incl. sampleid, kept for the group-aware CV estimate below
   training <- training[, -1]
   test <- ml_dfm[!ml_dfm$sampleid %in% train_ids, ]
   test <- test[, -1]
@@ -134,6 +135,7 @@ if (has_repeated_sampleid) {
   training_n <- ceiling(nrow(ml_dfm_randomized) * TRAINING_PERCENTAGE)
   training <- ml_dfm_randomized[1:training_n, ]
   training_sampleid <- training$sampleid
+  training_raw <- training # raw (untransformed) copy incl. sampleid, kept for the group-aware CV estimate below
   training <- training[, -1]
   test <- ml_dfm_randomized[(training_n + 1):nrow(ml_dfm_randomized), ]
   test <- test[, -1]
@@ -168,19 +170,31 @@ svm_m <- rbioClass_svm(
   svm.cross.k = SVM_CROSS_K,
   tune.method = SVM_CV_TUNE_METHOD,
   tune.cross.k = SVM_TUNE_CROSS_K, tune.boot.n = SVM_TUNE_BOOT_N,
-  n_core = CORES,
+  n_cores = CORES,
   verbose = FALSE
 )
 
 # CV modelling
-svm_m_cv <- rbioClass_svm_cv(
-  x = svm_training[, -1], y = svm_training$y,
-  center.scale = SVM_CV_CENTRE_SCALE, kernel = SVM_CV_KERNEL, cross.k = SVM_CROSS_K, cross.best.model.method = SVM_CV_BEST_MODEL_METHOD,
-  tune.method = SVM_CV_TUNE_METHOD, tune.cross.k = SVM_TUNE_CROSS_K, tune.boot.n = SVM_TUNE_BOOT_N,
+# Leak-free, group-aware CV estimate of the final model (see group_aware_svm_cv):
+# outer folds keep sampleid groups intact and the transform is fit on each fold's
+# training rows only, using the RAW training data (training_raw; no feature
+# selection in nofs mode). In regression mode the 'accuracy' fields hold
+# per-fold RMSE.
+sink(file = paste0(MAT_FILE_NO_EXT, "_svm_results.txt"), append = TRUE)
+cat("\n\n------ CV modelling ------\n")
+svm_m_cv <- group_aware_svm_cv(
+  dfm = training_raw,
+  k = SVM_CROSS_K, minmax = tr$minmax, zscore = tr$zscore,
+  kernel = SVM_CV_KERNEL,
+  tune.method = SVM_CV_TUNE_METHOD, tune.cross.k = SVM_TUNE_CROSS_K,
+  tune.boot.n = SVM_TUNE_BOOT_N,
   parallelComputing = PSETTING, n_cores = CORES,
   clusterType = CPU_CLUSTER,
   verbose = TRUE
 )
+cat("per-fold CV RMSE:", paste0(sprintf("%.4f", svm_m_cv$accuracy), collapse = " "), "\n")
+cat("final CV RMSE (mean/sd/sem):", sprintf("%.4f", svm_m_cv$tot.accuracy.summary), "\n")
+sink()
 
 # ------ permutation test and plotting ------
 if (SVM_PERM_METHOD != "by_y") {

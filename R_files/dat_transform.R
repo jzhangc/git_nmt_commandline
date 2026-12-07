@@ -97,7 +97,21 @@ transform_train_test <- function(training, test = NULL, minmax = FALSE, zscore =
 # - repeated sampleids: every unique sampleid is assigned to exactly one fold,
 #   stratified by that sample's (single) class label, so no sample's rows are
 #   split across folds.
+# - numeric (continuous) y (regression): class stratification is not defined,
+#   so balanced random folds with the same group-awareness rules (see below).
 make_cv_folds <- function(sampleids, y, k) {
+  # Continuous (regression) y: class stratification is not defined for a
+  # continuous response, so use balanced random folds: row-level for unique
+  # sampleids, group-level (every unique sampleid in exactly one fold) for
+  # repeated sampleids. Classification callers pass factor y and fall
+  # through to the stratified path below.
+  if (is.numeric(y)) {
+    if (length(unique(sampleids)) == length(sampleids)) {
+      return(sample(rep_len(1:k, length(sampleids))))
+    }
+    g <- unique(sampleids)
+    return(sample(rep_len(1:k, length(g)))[match(sampleids, g)])
+  }
   y <- factor(y)
   if (length(unique(sampleids)) == length(sampleids)) {
     folds <- integer(length(y))
@@ -133,12 +147,16 @@ make_cv_folds <- function(sampleids, y, k) {
 # Returns an object of class "rbiosvm_cv" with the same cv.models structure
 # (cv_test_data / cv_svm_model / cv.accuracy per fold, named cv_fold_i) that
 # rbioClass_svm_cv_roc_auc and rbioClass_svm_cv_roc_auc_mean expect.
+# Supports classification (factor y; per-fold accuracy) and regression
+# (numeric y; the 'accuracy' fields hold per-fold RMSE, model.type =
+# "regression", metric = "rmse").
 group_aware_svm_cv <- function(dfm, k, minmax = FALSE, zscore = FALSE,
                                kernel = "radial", tune.method = "cross",
                                tune.cross.k = 10, tune.boot.n = 10,
                                parallelComputing = FALSE, n_cores = 1,
                                clusterType = "FORK", verbose = FALSE) {
-  y <- droplevels(dfm$y)
+  is_reg <- is.numeric(dfm$y)
+  y <- if (is_reg) dfm$y else droplevels(dfm$y) # droplevels is a no-op for factors without unused levels; numeric y skips it
   feat_cols <- setdiff(names(dfm), c("y", "sampleid"))
   has_grp <- length(unique(dfm$sampleid)) < nrow(dfm)
   folds <- make_cv_folds(dfm$sampleid, y, k)
@@ -163,14 +181,20 @@ group_aware_svm_cv <- function(dfm, k, minmax = FALSE, zscore = FALSE,
       Xte <- apply_dat_transform(Xte, fit_i$param)
     }
     cv_m <- rbioClass_svm(
-      x = Xtr, y = factor(tr_i$y, levels = levels(y)),
+      x = Xtr, y = if (is_reg) tr_i$y else factor(tr_i$y, levels = levels(y)),
       center.scale = FALSE, kernel = kernel, svm.cross.k = 0,
       tune.method = tune.method, tune.cross.k = tune.cross.k, tune.boot.n = tune.boot.n,
       sampleIds = if (has_grp) tr_i$sampleid else NULL,
       n_cores = n_cores, verbose = FALSE
     )
     pred <- predict(cv_m, newdata = Xte)
-    accu[i] <- mean(pred == te_i$y)
+    if (is_reg) {
+      # continuous y: per-fold RMSE (the 'accuracy' fields hold RMSE for
+      # regression; no in-repo consumer relies on the classification meaning)
+      accu[i] <- sqrt(mean((pred - te_i$y)^2))
+    } else {
+      accu[i] <- mean(pred == te_i$y)
+    }
     cv_test_data <- te_i[, "y", drop = FALSE]
     cv_test_data[, feat_cols] <- Xte
     cv.list[[i]] <- list(cv_svm_model = cv_m, cv.accuracy = accu[i], cv_test_data = cv_test_data)
@@ -183,7 +207,8 @@ group_aware_svm_cv <- function(dfm, k, minmax = FALSE, zscore = FALSE,
   valid <- which(is.finite(accu))
   out <- list(
     cv.fold = folds,
-    model.type = "classification",
+    model.type = if (is_reg) "regression" else "classification",
+    metric = if (is_reg) "rmse" else "accuracy",
     tot.accuracy.summary = if (length(valid) > 1)
       c(mean(accu[valid]), sd(accu[valid]), sd(accu[valid]) / sqrt(length(valid)))
     else if (length(valid) == 1) c(accu[valid], NA, NA)

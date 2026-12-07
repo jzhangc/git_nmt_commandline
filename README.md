@@ -17,6 +17,18 @@ Please cite the following if you are to use this application:
       - Prediction module updates
         - Prediction module for regression model added
 
+    - 0.5.x-20261207
+      - SVM module updates
+        - The regression SVM pipelines (train_reg.sh, connectivity_ml_reg.sh) are now leakage-proof and group-aware end-to-end, mirroring the 2026-11-28 classification audit: nested CV runs rbioClass_svm_ncv_fs_v3 with group-aware outer folds (sample-ID level) in both regular and cv-only modes; the final-CV estimate (svm_m_cv) is computed by group_aware_svm_cv on raw data with the transform fit on each fold's training rows only; in cv-only mode the whole-dataset transform moved from before the nested CV (a leak into the nested-CV estimate) to right before the final-model fit, so dat_transform_param semantics (cv-only = whole-set fit, regular = training-only fit) and prediction artifacts are unchanged
+        - Behavior note: regression CV estimates are now honest; for repeated-sampleID data they were previously inflated (rows of the same subject on both sides of a fold). svm_m_cv in regression mode keeps its field names but the accuracy fields now hold per-fold RMSE, with new fields model.type = "regression" and metric = "rmse"; no in-repo consumer reads them and prediction is unaffected
+        - group_aware_svm_cv()/make_cv_folds() (dat_transform.R) extended with regression branches gated on is.numeric(y): balanced random folds (group-aware when sample IDs repeat) and per-fold RMSE; classification behavior is unchanged (canary gate re-run: G1 nested AUC 0.619, U1 0.898, T1/T2 PASS, matching the 2026-11-28 audit numbers)
+        - Latent bugs fixed in the regression modules: undefined variable CORE in cv_reg_ml_svm.R final-model tuning (would crash on evaluation), and the silently-ignored singular n_core argument in reg_ml_svm.R / reg_ml_svm_nofs.R final-model tuning (now n_cores); the designed fs_failure error path (error_flag guard before extracting selected features) was added to reg_ml_svm.R and cv_reg_ml_svm.R, matching the classification twins
+        - RBioFS dependency: group-aware nested CV for regression requires RBioFS >= 0.8.3-20261207, where the sampleIds class-label conflict check in rbioClass_svm_ncv_fs_v3() runs for classification only (for a continuous response, repeated rows of one subject legitimately differ, and the pre-fix guard aborted every group-aware regression run); the RBioFS test suite passes 176 / 0 with the added regression test
+
+      - Other
+        - The regression group-leak canary (canary_reg_group.csv, 40 subjects x 4 rows, continuous subject-level outcome + 16-bit subject fingerprint) added to data/leakage_canary/; run_canaries.sh gains RG1-RG3 entries (cv-only -l, cv-only -u, regular) driving train_reg.sh with an RMSE summary. Verified: honest group-aware final-CV RMSE 1.11-1.20 on the canary (theoretical level ~1.03) vs 0.74 mean for the old row-level path (folds down to 0.40); real-data smoke (ordinal-encoded effort response) green in both modes
+        - Session summaries added: docs/session_20261206_reg_nested_cv_group_awareness_plan.md, docs/session_20261206_reg_nested_cv_group_awareness_implementation.md
+
     - 0.5.x-20261206
       - SVM module updates
         - A pre-existing bug fixed in the connectivity regression pipeline (connectivity_ml_reg.sh): after a full run, the final PLSR validation check looked for *_final_plsda_model.Rdata (classification-era naming) while the PLSR step saves *_final_plsr_model.Rdata, so every conn-regression run terminated with "Final PLSR model file not found" after the whole ML pipeline had completed; the check and the results display now use the PLSR naming (matching train_reg.sh)
