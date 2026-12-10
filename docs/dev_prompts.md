@@ -30,9 +30,6 @@ train_class.sh has been updated to be leakage-proof and group aware. Test if the
 **-u and -k options for train_class.sh and connectivity_ml.sh:**
 Now that the leakage-proof and group aware data transformation code is implemented, assess if the -u and -k options are functionally the same. If so, move -k as decremented option and -u as the main option. In this case, -k option is only there for compatibility. Update the help documentation (i.e. -h, --help), and add a WARNING message if users use the deprecated -k option and explain briefly why -k is deprecated. If not, keep both options. Use sub-agents to delegate and offset context piling. When done, export a session summary to /docs. This will help in understanding the flow of data and how the transformations are applied.
 
-**version bump:**
-Update the version number in zzz to 0.5.x-20261201. Update README.md to reflect this version number and IF NEEDED, its content. Finally, commit and push to the nightly branch.  
-
 ## Residual fixes
 
 **D1:**
@@ -45,7 +42,7 @@ Assess and come up with a plan to fix this issue.
 **D1 fix: phase 2**
 Please implement the phase 2 plan "Phase 2 prompt: repo changes (git_nmt_commandline)" from here: docs/session_20261202_d1_root_cause_and_fix_plan.md
 
-Context: Phase 1 plan has been implmented for RBioFS. 
+Context: Phase 1 plan has been implemented for RBioFS. 
 
 Use sub-agents to delegate and offset context piling. When done, export a session summary to /docs.
 
@@ -61,18 +58,53 @@ Please assess the recommendation fix "Recommendation (not done, out of scope)" f
 
 Assess if the recommendation fix is feasible to implement, here: docs/session_20261205_numeric_y_validation_plan.md. If so, implement the recommendation fix. Use sub-agents to delegate and offset context piling, if needed. When done, export a session summary to /docs.
 
-**version bump:**
-Update the version number in zzz to 0.5.x-20261206. Update README.md to reflect updates up to the current state, following the existing format. Finally, commit and push to the nightly branch.  
+**Regression nested CV/final-CV estimate: fix:**
+
+Please assess the recommendation fix "Regression nested CV / final-CV estimate" from here: docs/session_20261130_k_option_deprecation.md. Come up with the plan to implement the recommendation fix. Produce a session summary to /docs. The Session summary should include a detailed instruction (i.e. prompt) to implement the recommendation fix. 
+
+Assess if the recommendation fix (i.e. detailed instruction, or prompt) is feasible to implement, here: docs/session_20261206_reg_nested_cv_group_awareness_plan.md. If so, implement the recommendation fix. Use sub-agents to delegate and offset context piling, if needed. When done, export a session summary to /docs.
+
+**CV-only PLS-DA validation (cv_plsda_val_svm.R): fix:**
+
+Please assess and fix "CV-only PLS-DA validation" from here: docs/session_20261130_k_option_deprecation.md. Come up with the plan to implement the fix. Produce a session summary to /docs. The Session summary should include a detailed instruction (i.e. prompt) to implement the fix. 
+
+Verify the recommendation fix (i.e. detailed instruction, or prompt), found here: docs/session_20261209_cv_only_plsda_val_leak_fix_plan.md. If all good, implement the recommendation fix. Test the implementation thoroughly. Use sub-agents to delegate and offset context piling, if needed. When done, export a session summary to /docs.
+
+Is it possible to replace center_scale() with zscore_minmax() in the PLSDA and PLSR functions in the RBioFS package, just as the recent update to rbioClass_svm(), while maintaining compatibility and the leakage proof fix for "CV-only PLS-DA validation" (docs/session_20261209_cv_only_plsda_val_leak_fix_implementation.md)? If so, present the plan. When done, export a session summary to /docs. The Session summary should include a detailed instruction (i.e. prompt) to implement the fix. 
+
+Verify the recommendation fix (i.e. detailed instruction, or prompt), found here: /Users/jingzhang/Documents/git_repo/git_nmt_commandline/docs/session_20261210_pls_zscore_minmax_plan_and_zcore_typo_rename.md. If all good, implement the recommendation fix. Test the implementation thoroughly. Use sub-agents to delegate and offset context piling, if needed. When done, export a session summary to /docs.
+
+**misc fixes from session 20261130:**
+Please assess and propose solutions for the following issues from here: docs/session_20261130_k_option_deprecation.md:
+- [DONE 2026-12-10] Canary coverage: data/leakage_canary/ covers the two classification pipelines only; no regression canary exists. → 2D resolved 2026-12-06 (RG1-RG3); connectivity regression resolved 2026-12-10 (RG1R-RG3R, data/leakage_canary/run_canaries_conn_reg.sh). See docs/session_20261210_k_deprecation_residuals_implementation.md.
+- [DONE 2026-12-10] data/test_util.sh (scratch) and the generated data/docs/*.html still carry pre-change -k/_w_prior.csv wording. → test_util.sh aligned with live semantics; both HTML files patched. See docs/session_20261210_k_deprecation_residuals_implementation.md.
+Produce a session summary to /docs. The Session summary should include a detailed instruction (i.e. prompt) to implement the fix. 
+
 
 ## flowchart updates
 
 **update the flowchart:**
 change the flowchart in docs/project_workflow.png (dot file: docs/project_workflow.dot) to reflect the latest changes in the repo. requirements: (1) fix some texts in the text boxes that contain html tags, (2) the graph looks pretty messy: cleanup the layout (inspect both the image and the dot file), (3) make sure all elements are properly aligned and publication ready, (4) instead of using the default graphviz layout, use a more publication-ready layout (e.g. dot, neato, fdp, sfdp, twopi, circo), (5) instead of replacing the current flowchart, create a new flowchart with the name project_workflow_v2.png, and (6) export a session summary to /docs.
 
-**update the github README.md:**
-Replace the original flowchart in the README.md with the new flowchart (project_workflow_v2.png). Bump the version number to 0.5.x-20261205. Update README.md to reflect the changes up to the current state, and following the existing format. Commit and push to the nightly branch.
 
 ## documentation updates
 
 **session summary file naming convention:**
 Rename all the session summary files under docs/ to follow the naming convention: docs/session_<YYYYMMDD>_<topic>.md. For example, docs/session_20261128_leakage_group_awareness.md.
+
+## version bumps
+
+**version bump: 0.5.x-20261201**
+Update the version number in zzz to 0.5.x-20261201. Update README.md to reflect this version number and IF NEEDED, its content. Finally, commit and push to the nightly branch.  
+
+**version bump: 0.5.x-20261205**
+Replace the original flowchart in the README.md with the new flowchart (project_workflow_v2.png). Bump the version number to 0.5.x-20261205. Update README.md to reflect the changes up to the current state, and following the existing format. Commit and push to the nightly branch.
+
+**version bump: 0.5.x-20261206**
+Update the version number in zzz to 0.5.x-20261206. Update README.md to reflect updates up to the current state, following the existing format. Finally, commit and push to the nightly branch.  
+
+**version bump: 0.5.x-20261207**  
+Update the version number in zzz to 0.5.x-20261207. Update README.md to reflect updates up to the current state, following the existing format. Finally, commit and push to the nightly branch.
+
+**version bump: 0.5.x-20261210**  
+Update the version number in zzz to 0.5.x-20261210. Update README.md to reflect updates up to the current state, following the existing format. Finally, commit and push to the nightly branch.

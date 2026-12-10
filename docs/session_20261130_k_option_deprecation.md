@@ -186,6 +186,20 @@ Regression rounds (all with `train_reg.sh`; R3/R4 on
 - `data/test_util.sh` (scratch) and the generated `data/docs/*.html` still
   carry pre-change `-k`/`_w_prior.csv` wording.
 
+> **Residual status update (2026-12-10):** both residuals above are resolved.
+> The regression canary residual was resolved for the 2D pipeline on
+> 2026-12-06 (RG1-RG3, see
+> `docs/session_20261206_reg_nested_cv_group_awareness_implementation.md`) and
+> for the connectivity regression pipeline on 2026-12-10 (RG1R-RG3R in
+> `data/leakage_canary/run_canaries_conn_reg.sh`). The stale-wording residual
+> was resolved per
+> `docs/session_20261210_k_deprecation_residuals_assessment.md` (implemented
+> in `docs/session_20261210_k_deprecation_residuals_implementation.md`). The
+> conn-regression canary work also uncovered and fixed a live flag-plumbing
+> bug: `-l` and `-x` were missing from the getopts string in
+> `scripts/sys_init_reg_conn.sh`, so every `connectivity_ml_reg.sh -l` / `-x`
+> invocation failed with "Invalid option". (History above is kept as written.)
+
 ## Reproduction
 
 ```bash

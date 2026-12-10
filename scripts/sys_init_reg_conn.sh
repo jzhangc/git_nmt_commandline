@@ -70,7 +70,7 @@ else
 	echo -e "Today is: $CURRENT_DAY\n"
 	echo -e "${COLOUR_ORANGE}$CITE${NO_COLOUR}\n"
 
-	while getopts ":kup:i:a:s:y:n:d:r:m:o:" opt; do
+	while getopts ":kuxlp:i:a:s:y:n:d:r:m:o:" opt; do
 		case $opt in
 			p)
 				PSETTING=TRUE  # note: PSETTING is to be passed to R. therefore a separate variable is used

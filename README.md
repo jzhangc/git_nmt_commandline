@@ -17,6 +17,24 @@ Please cite the following if you are to use this application:
       - Prediction module updates
         - Prediction module for regression model added
 
+    - 0.5.x-20261210
+      - SVM module updates
+        - A bug fixed for the connectivity regression pipeline (connectivity_ml_reg.sh): the flag-parsing getopts string in scripts/sys_init_reg_conn.sh was missing "l" and "x", so every -l (nofs) and -x (cv-only) invocation terminated with "ERROR: Invalid option" before any analysis ran; the string now matches the sibling initialisers (kuxl...)
+        - e1071mc dependency: group-aware regression fold assignment now requires e1071mc >= 1.7-19, which fixes an empty-fold bug in .svm_mc_group_folds_greedy() (with signed group means the greedy pass could leave folds unassigned; tune() then fit a 0-row training set and e1071::predict.svm() failed with "Model is empty!"). Found via the new regression-connectivity canary; the fix is inert for all previously working fold assignments (bit-identical)
+
+      - Other
+        - Regression connectivity canary added, closing the conn-regression leakage-canary coverage gap: make_canaries_conn.R gains canary_conn_reg_group.mat (40 subjects x 4 slices, continuous subject-level outcome = subject effect sd 1 + within-slice noise sd 0.25, 16-bit subject fingerprint on edges 1:16) with a parallel annotation (annot_conn_reg.csv), and the new runner run_canaries_conn_reg.sh drives connectivity_ml_reg.sh with RG1R (cv-only -l), RG2R (cv-only -u) and RG3R (regular) entries; verified honest final-CV RMSE 0.93-1.04 (theoretical ~1.03) vs ~0.25 for a row-level leaking fold assignment
+        - Stale pre-change -k/_w_prior.csv wording cleaned up in the local scratch data/test_util.sh and the generated data/docs/*.html workflow docs (untracked local files)
+        - Session summaries added: docs/session_20261210_k_deprecation_residuals_assessment.md, docs/session_20261210_k_deprecation_residuals_implementation.md, docs/session_20261210_pls_zscore_minmax_plan_and_zcore_typo_rename.md, docs/session_20261210_pls_zscore_minmax_migration_implementation.md; the stale residual lists in docs/session_20261130_k_option_deprecation.md and docs/dev_prompts.md are annotated with their resolution status
+
+    - 0.5.x-20261209
+      - SVM module updates
+        - The CV-only PLS-DA/PLSR validation leak (residual R1, carried since the 2026-11-28 audit) is fixed via RBioFS 0.8.5-20261209: the validation CV (RMSEP curve for ncomp selection and the permutation-test statistic) now uses per-segment center+scale fit on each segment's training rows only, instead of the whole-dataset z-score used as-is; cv_plsda_val_svm.R / cv_reg_plsr_val_svm.R no longer pre-z-score and pass the raw svm_m$inputX to the package, while the whole-dataset transform still applies to the final model fit (all data = its training set)
+        - Behavior note: validation RMSEP/adjCV values and therefore occasionally the selected ncomp (plsda_m_optim) change by design (honest per-segment transform); final model coefficients, score/VIP plots and AUC values are unchanged (verified old-vs-new: coefficients equal within 1e-12; absolute predict() values gain the one-hot column-mean intercept, a constant per-class shift that leaves ranks/AUC untouched)
+
+      - Other
+        - Session summaries added: docs/session_20261209_cv_only_plsda_val_leak_fix_plan.md, docs/session_20261209_cv_only_plsda_val_leak_fix_implementation.md
+
     - 0.5.x-20261207
       - SVM module updates
         - The regression SVM pipelines (train_reg.sh, connectivity_ml_reg.sh) are now leakage-proof and group-aware end-to-end, mirroring the 2026-11-28 classification audit: nested CV runs rbioClass_svm_ncv_fs_v3 with group-aware outer folds (sample-ID level) in both regular and cv-only modes; the final-CV estimate (svm_m_cv) is computed by group_aware_svm_cv on raw data with the transform fit on each fold's training rows only; in cv-only mode the whole-dataset transform moved from before the nested CV (a leak into the nested-CV estimate) to right before the final-model fit, so dat_transform_param semantics (cv-only = whole-set fit, regular = training-only fit) and prediction artifacts are unchanged
