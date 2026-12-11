@@ -80,17 +80,18 @@ Please assess and propose solutions for the following issues from here: docs/ses
 - [DONE 2026-12-10] data/test_util.sh (scratch) and the generated data/docs/*.html still carry pre-change -k/_w_prior.csv wording. → test_util.sh aligned with live semantics; both HTML files patched. See docs/session_20261210_k_deprecation_residuals_implementation.md.
 Produce a session summary to /docs. The Session summary should include a detailed instruction (i.e. prompt) to implement the fix. 
 
-
 ## flowchart updates
 
 **update the flowchart:**
 change the flowchart in docs/project_workflow.png (dot file: docs/project_workflow.dot) to reflect the latest changes in the repo. requirements: (1) fix some texts in the text boxes that contain html tags, (2) the graph looks pretty messy: cleanup the layout (inspect both the image and the dot file), (3) make sure all elements are properly aligned and publication ready, (4) instead of using the default graphviz layout, use a more publication-ready layout (e.g. dot, neato, fdp, sfdp, twopi, circo), (5) instead of replacing the current flowchart, create a new flowchart with the name project_workflow_v2.png, and (6) export a session summary to /docs.
 
-
 ## documentation updates
 
 **session summary file naming convention:**
 Rename all the session summary files under docs/ to follow the naming convention: docs/session_<YYYYMMDD>_<topic>.md. For example, docs/session_20261128_leakage_group_awareness.md.
+
+**README.md updates:**
+Update README.md for the following: (1) bug fix type items are always listed at the bottom of their respective blocks. (2) indentation should follow a logic heirarchy, i.e. more indented items are sub-items of the less indented items above them.
 
 ## version bumps
 
