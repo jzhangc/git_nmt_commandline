@@ -20,7 +20,7 @@ implement the plan.
 save a session summary to /docs. This will help in understanding the flow of data and how the transformations are applied.
 
 **update AGENTs.md and project_workflow figure:**
-based on the latest changes (context: session summaries under docs/) , update the docs/project_workflow figure, and AGENTS.md
+based on the latest changes (context: session summaries under docs/sessions/) , update the docs/project_workflow figure, and AGENTS.md
 
 Update the /project_workflow figure for the following: (1) fix some texts in the text boxes that contain html tags, (2) the graph looks pretty messy: cleanup the layout. 
 
@@ -35,7 +35,7 @@ Based on the final plan, please write a session summary to /docs, and a thorough
 RBioFS and e1071mc have all updated with leakage-proof and group aware data handling. Test if the current train_class.sh is now completely leakage-proof and group aware. If not, debug and update the data transformation code to ensure that it is leakage-proof and group aware. USE subagents to delegate and offset context piling. When done, export a session summary to /docs. This will help in understanding the flow of data and how the transformations are applied.
 
 **debug and update the data transformation code for connectivity_ml.sh:**
-train_class.sh has been updated to be leakage-proof and group aware. Test if the current connectivity_ml.sh is now completely leakage-proof and group aware. If not, debug and update the data transformation code to ensure that it is leakage-proof and group aware. USE subagents to delegate and offset context piling. When done, export a session summary to /docs. This will help in understanding the flow of data and how the transformations are applied. References session summary: docs/session_20261128_leakage_group_awareness.md
+train_class.sh has been updated to be leakage-proof and group aware. Test if the current connectivity_ml.sh is now completely leakage-proof and group aware. If not, debug and update the data transformation code to ensure that it is leakage-proof and group aware. USE subagents to delegate and offset context piling. When done, export a session summary to /docs. This will help in understanding the flow of data and how the transformations are applied. References session summary: docs/sessions/session_20261128_leakage_group_awareness.md
 
 **-u and -k options for train_class.sh and connectivity_ml.sh:**
 Now that the leakage-proof and group aware data transformation code is implemented, assess if the -u and -k options are functionally the same. If so, move -k as decremented option and -u as the main option. In this case, -k option is only there for compatibility. Update the help documentation (i.e. -h, --help), and add a WARNING message if users use the deprecated -k option and explain briefly why -k is deprecated. If not, keep both options. Use sub-agents to delegate and offset context piling. When done, export a session summary to /docs. This will help in understanding the flow of data and how the transformations are applied.
@@ -44,50 +44,50 @@ Now that the leakage-proof and group aware data transformation code is implement
 
 **D1:**
 
-Please see the following issue that was found by R5 (ref: docs/session_20261130_k_option_deprecation.md):
+Please see the following issue that was found by R5 (ref: docs/sessions/session_20261130_k_option_deprecation.md):
 D1 (found by R5): conn CV-only with in-fold univariate (cv_ml_svm.R + rbioClass_svm_ncv_fs_v3, univariate.fs=TRUE) hard- terminates R mid nested CV (after outer fold ~6/10) with no error message — not catchable by the tryCatch in cv_ml_svm.R, no crash report found. Pre-existing: this path is only reachable via -u (old -k for conn ran CVUNI=FALSE), so the deprecation did not change who hits it. A baseline CVUNI=FALSE run did not crash but timed out at ~15 min (slow, separate issue). Needs a dedicated RBioFS/package-level investigation.
 
 Assess and come up with a plan to fix this issue.
 
 **D1 fix: phase 2**
-Please implement the phase 2 plan "Phase 2 prompt: repo changes (git_nmt_commandline)" from here: docs/session_20261202_d1_root_cause_and_fix_plan.md
+Please implement the phase 2 plan "Phase 2 prompt: repo changes (git_nmt_commandline)" from here: docs/sessions/session_20261202_d1_root_cause_and_fix_plan.md
 
 Context: Phase 1 plan has been implemented for RBioFS. 
 
 Use sub-agents to delegate and offset context piling. When done, export a session summary to /docs.
 
 **D1 fix: phase 3**
-Please implement the phase 3 plan "Phase 3 prompt: verification matrix" from here: docs/session_20261202_d1_root_cause_and_fix_plan.md
+Please implement the phase 3 plan "Phase 3 prompt: verification matrix" from here: docs/sessions/session_20261202_d1_root_cause_and_fix_plan.md
 
 Context: Phase 1 and 2 plans have been implemented for RBioFS and this repo, respectively. 
 
 Use sub-agents to delegate and offset context piling, if needed. When done, export a session summary to /docs.
 
 **Recommendation fix:**
-Please assess the recommendation fix "Recommendation (not done, out of scope)" from here: docs/session_20261130_k_option_deprecation.md. Come up with the plan to implement the recommendation fix. Produce a session summary to /docs. The Session summary should include a detailed instruction (i.e. prompt) to implement the recommendation fix. 
+Please assess the recommendation fix "Recommendation (not done, out of scope)" from here: docs/sessions/session_20261130_k_option_deprecation.md. Come up with the plan to implement the recommendation fix. Produce a session summary to /docs. The Session summary should include a detailed instruction (i.e. prompt) to implement the recommendation fix. 
 
-Assess if the recommendation fix is feasible to implement, here: docs/session_20261205_numeric_y_validation_plan.md. If so, implement the recommendation fix. Use sub-agents to delegate and offset context piling, if needed. When done, export a session summary to /docs.
+Assess if the recommendation fix is feasible to implement, here: docs/sessions/session_20261205_numeric_y_validation_plan.md. If so, implement the recommendation fix. Use sub-agents to delegate and offset context piling, if needed. When done, export a session summary to /docs.
 
 **Regression nested CV/final-CV estimate: fix:**
 
-Please assess the recommendation fix "Regression nested CV / final-CV estimate" from here: docs/session_20261130_k_option_deprecation.md. Come up with the plan to implement the recommendation fix. Produce a session summary to /docs. The Session summary should include a detailed instruction (i.e. prompt) to implement the recommendation fix. 
+Please assess the recommendation fix "Regression nested CV / final-CV estimate" from here: docs/sessions/session_20261130_k_option_deprecation.md. Come up with the plan to implement the recommendation fix. Produce a session summary to /docs. The Session summary should include a detailed instruction (i.e. prompt) to implement the recommendation fix. 
 
-Assess if the recommendation fix (i.e. detailed instruction, or prompt) is feasible to implement, here: docs/session_20261206_reg_nested_cv_group_awareness_plan.md. If so, implement the recommendation fix. Use sub-agents to delegate and offset context piling, if needed. When done, export a session summary to /docs.
+Assess if the recommendation fix (i.e. detailed instruction, or prompt) is feasible to implement, here: docs/sessions/session_20261206_reg_nested_cv_group_awareness_plan.md. If so, implement the recommendation fix. Use sub-agents to delegate and offset context piling, if needed. When done, export a session summary to /docs.
 
 **CV-only PLS-DA validation (cv_plsda_val_svm.R): fix:**
 
-Please assess and fix "CV-only PLS-DA validation" from here: docs/session_20261130_k_option_deprecation.md. Come up with the plan to implement the fix. Produce a session summary to /docs. The Session summary should include a detailed instruction (i.e. prompt) to implement the fix. 
+Please assess and fix "CV-only PLS-DA validation" from here: docs/sessions/session_20261130_k_option_deprecation.md. Come up with the plan to implement the fix. Produce a session summary to /docs. The Session summary should include a detailed instruction (i.e. prompt) to implement the fix. 
 
-Verify the recommendation fix (i.e. detailed instruction, or prompt), found here: docs/session_20261209_cv_only_plsda_val_leak_fix_plan.md. If all good, implement the recommendation fix. Test the implementation thoroughly. Use sub-agents to delegate and offset context piling, if needed. When done, export a session summary to /docs.
+Verify the recommendation fix (i.e. detailed instruction, or prompt), found here: docs/sessions/session_20261209_cv_only_plsda_val_leak_fix_plan.md. If all good, implement the recommendation fix. Test the implementation thoroughly. Use sub-agents to delegate and offset context piling, if needed. When done, export a session summary to /docs.
 
-Is it possible to replace center_scale() with zscore_minmax() in the PLSDA and PLSR functions in the RBioFS package, just as the recent update to rbioClass_svm(), while maintaining compatibility and the leakage proof fix for "CV-only PLS-DA validation" (docs/session_20261209_cv_only_plsda_val_leak_fix_implementation.md)? If so, present the plan. When done, export a session summary to /docs. The Session summary should include a detailed instruction (i.e. prompt) to implement the fix. 
+Is it possible to replace center_scale() with zscore_minmax() in the PLSDA and PLSR functions in the RBioFS package, just as the recent update to rbioClass_svm(), while maintaining compatibility and the leakage proof fix for "CV-only PLS-DA validation" (docs/sessions/session_20261209_cv_only_plsda_val_leak_fix_implementation.md)? If so, present the plan. When done, export a session summary to /docs. The Session summary should include a detailed instruction (i.e. prompt) to implement the fix. 
 
-Verify the recommendation fix (i.e. detailed instruction, or prompt), found here: /Users/jingzhang/Documents/git_repo/git_nmt_commandline/docs/session_20261210_pls_zscore_minmax_plan_and_zcore_typo_rename.md. If all good, implement the recommendation fix. Test the implementation thoroughly. Use sub-agents to delegate and offset context piling, if needed. When done, export a session summary to /docs.
+Verify the recommendation fix (i.e. detailed instruction, or prompt), found here: /Users/jingzhang/Documents/git_repo/git_nmt_commandline/docs/sessions/session_20261210_pls_zscore_minmax_plan_and_zcore_typo_rename.md. If all good, implement the recommendation fix. Test the implementation thoroughly. Use sub-agents to delegate and offset context piling, if needed. When done, export a session summary to /docs.
 
 **misc fixes from session 20261130:**
-Please assess and propose solutions for the following issues from here: docs/session_20261130_k_option_deprecation.md:
-- [DONE 2026-12-10] Canary coverage: data/leakage_canary/ covers the two classification pipelines only; no regression canary exists. → 2D resolved 2026-12-06 (RG1-RG3); connectivity regression resolved 2026-12-10 (RG1R-RG3R, data/leakage_canary/run_canaries_conn_reg.sh). See docs/session_20261210_k_deprecation_residuals_implementation.md.
-- [DONE 2026-12-10] data/test_util.sh (scratch) and the generated data/docs/*.html still carry pre-change -k/_w_prior.csv wording. → test_util.sh aligned with live semantics; both HTML files patched. See docs/session_20261210_k_deprecation_residuals_implementation.md.
+Please assess and propose solutions for the following issues from here: docs/sessions/session_20261130_k_option_deprecation.md:
+- [DONE 2026-12-10] Canary coverage: data/leakage_canary/ covers the two classification pipelines only; no regression canary exists. → 2D resolved 2026-12-06 (RG1-RG3); connectivity regression resolved 2026-12-10 (RG1R-RG3R, data/leakage_canary/run_canaries_conn_reg.sh). See docs/sessions/session_20261210_k_deprecation_residuals_implementation.md.
+- [DONE 2026-12-10] data/test_util.sh (scratch) and the generated data/docs/sessions/*.html still carry pre-change -k/_w_prior.csv wording. → test_util.sh aligned with live semantics; both HTML files patched. See docs/sessions/session_20261210_k_deprecation_residuals_implementation.md.
 Produce a session summary to /docs. The Session summary should include a detailed instruction (i.e. prompt) to implement the fix. 
 
 ## flowchart updates
@@ -98,7 +98,7 @@ change the flowchart in docs/project_workflow.png (dot file: docs/project_workfl
 ## documentation updates
 
 **session summary file naming convention:**
-Rename all the session summary files under docs/ to follow the naming convention: docs/session_<YYYYMMDD>_<topic>.md. For example, docs/session_20261128_leakage_group_awareness.md.
+Rename all the session summary files under docs/sessions/ to follow the naming convention: docs/sessions/session_<YYYYMMDD>_<topic>.md. For example, docs/sessions/session_20261128_leakage_group_awareness.md.
 
 **README.md updates:**
 Update README.md for the following: (1) bug fix type items are always listed at the bottom of their respective blocks. (2) indentation should follow a logic heirarchy, i.e. more indented items are sub-items of the less indented items above them.
