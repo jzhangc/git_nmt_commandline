@@ -4,7 +4,7 @@
 - **Date:** Sat Oct 17 2026
 - **Topic:** Update `docs/project_workflow.dot` / `.svg` and `AGENTS.md` to reflect the
   leak-free data-transformation redesign captured in
-  `session_20261016_data_transform_leakage.md` (the Oct 16 change that moved min-max / z-score
+  `sessions/session-20261016-data_transform_leakage.md` (the Oct 16 change that moved min-max / z-score
   out of the input-processing scripts and into the ML/CV/prediction scripts, fit on the
   training set only).
 - **Goal of this session:** make the `project_workflow` figure an accurate, readable
@@ -119,7 +119,7 @@ set, so existing CV numbers were preserved).
 | `docs/project_workflow.dot` | Fully rewritten: HTML-like labels; new 4-stage top-to-bottom data-flow layout; helper box + CV-only note as side annotations. |
 | `docs/project_workflow.svg`  | Regenerated from the new `.dot` via `dot -Tsvg`. |
 | `AGENTS.md` | New `## Data transformation (leak-free)` section; added `dat_transform.R` to the R-files list; listed the new leak-free artifacts (`_data_processing_config.RData`, `dat_transform_param` in the model RData) under *Output structure*. |
-| `docs/session_20261017_project_workflow_diagram.md` | This summary. |
+| `docs/sessions/session-20261017-project_workflow_diagram.md` | This summary. |
 
 ---
 

@@ -5,9 +5,9 @@ Scope: `cv_plsda_val_svm.R` + `cv_reg_plsr_val_svm.R` (repo) and
 `rbioClass_plsda` / `rbioReg_plsr` + their permutation twins (RBioFS package,
 sibling repo `~/Documents/git_repo/git_RBioFS`).
 Task: assess the last known residual leak flagged in
-`docs/session_20261130_k_option_deprecation.md` ("CV-only PLS-DA validation:
+`docs/sessions/session-20261130-k_option_deprecation.md` ("CV-only PLS-DA validation:
 package-side mean-only leak, residual R1, unchanged"; first documented in
-`docs/session_20261128_leakage_group_awareness.md`, carried in `AGENTS.md`)
+`docs/sessions/session-20261128-leakage_group_awareness.md`, carried in `AGENTS.md`)
 and produce an implementation plan. This session is assessment + plan only;
 the fix is implemented from the Phase 1-3 prompts below.
 
@@ -124,7 +124,7 @@ Pitfall hit while building the probe (keep this in mind when implementing
 the tests): `x[tr, ] - mu_tr` with `mu_tr` a length-p vector recycles
 **column-major down the rows** — it is *not* per-column centering. Use
 `sweep(x[tr, ], 2, mu_tr, "-")` (same class of bug documented in
-`docs/session_20261128_leakage_group_awareness.md`, "R gotchas"). Manual A in
+`docs/sessions/session-20261128-leakage_group_awareness.md`, "R gotchas"). Manual A in
 the probe was immune (it used base `scale()` and no manual centering); the
 first manual B was silently wrong until switched to `sweep()`.
 

@@ -2,10 +2,10 @@
 
 Date: 2026-12-06/07
 Task: assess and implement the recommendation in
-`docs/session_20261206_reg_nested_cv_group_awareness_plan.md` (section 3 prompt),
+`docs/sessions/session-20261206-reg_nested_cv_group_awareness_plan.md` (section 3 prompt),
 make the regression SVM pipelines leakage-proof and group-aware, and verify.
-Predecessor audits: `docs/session_20261128_leakage_group_awareness.md`
-(classification), `docs/session_20261130_k_option_deprecation.md` (residual R2).
+Predecessor audits: `docs/sessions/session-20261128-leakage_group_awareness.md`
+(classification), `docs/sessions/session-20261130-k_option_deprecation.md` (residual R2).
 
 ## 1. Feasibility assessment (confirmed before implementation)
 

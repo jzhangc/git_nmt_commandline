@@ -6,9 +6,9 @@ Scope: `R_files/reg_ml_svm.R`, `R_files/reg_ml_svm_nofs.R`, `R_files/cv_reg_ml_s
 canary in `data/leakage_canary/`. Covers both regression pipelines
 (`train_reg.sh`, `connectivity_ml_reg.sh` — they share these R files, verified:
 `train_reg.sh:19`, `connectivity_ml_reg.sh:19`).
-Source of the recommendation: `docs/session_20261130_k_option_deprecation.md`,
+Source of the recommendation: `docs/sessions/session-20261130-k_option_deprecation.md`,
 Residuals ("Regression nested CV / final-CV estimate"), which references residual
-R2 in `docs/session_20261128_leakage_group_awareness.md`.
+R2 in `docs/sessions/session-20261128-leakage_group_awareness.md`.
 Task: assess the recommendation, plan the fix, and provide a self-contained
 implementation prompt (section 3). No code was changed in this session.
 
@@ -197,7 +197,7 @@ It assumes no prior context beyond the repo's AGENTS.md.
 TASK: Make the regression SVM pipelines leakage-proof and group-aware for
 nested CV and the final-CV estimate, mirroring the 2026-11-28 classification
 audit. Full assessment and evidence:
-docs/session_20261206_reg_nested_cv_group_awareness_plan.md (read it first;
+docs/sessions/session-20261206-reg_nested_cv_group_awareness_plan.md (read it first;
 this prompt is the executable part).
 
 WHY: reg_ml_svm.R / cv_reg_ml_svm.R run the base rbioClass_svm_ncv_fs

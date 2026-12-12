@@ -1,7 +1,7 @@
 # `-k` deprecation residuals: regression canary coverage and stale wording — assessment
 
 Date: 2026-12-10
-Scope: the two residuals listed in `docs/session_20261130_k_option_deprecation.md`
+Scope: the two residuals listed in `docs/sessions/session-20261130-k_option_deprecation.md`
 (lines 184-187) that were still open at the time of this assessment:
 
 1. **Canary coverage:** `data/leakage_canary/` covers the two classification
@@ -21,7 +21,7 @@ this session.
 
 The residual as written ("no regression canary exists") is **stale**. The
 regression group-awareness work (2026-12-06,
-`docs/session_20261206_reg_nested_cv_group_awareness_implementation.md`)
+`docs/sessions/session-20261206-reg_nested_cv_group_awareness_implementation.md`)
 added a regression canary to the 2D suite:
 
 | Asset | Evidence |
@@ -48,7 +48,7 @@ added a regression canary to the 2D suite:
   which has its own non-numeric-column handling history) are unexercised by
   any canary.
 - **Gap B (documentation hygiene):** the residual lists themselves are stale.
-  `docs/session_20261130_k_option_deprecation.md:184-187` and
+  `docs/sessions/session-20261130-k_option_deprecation.md:184-187` and
   `docs/dev_prompts.md:80` still state "no regression canary exists" and
   "stale wording" as open. Both should be annotated with pointers to the
   resolution status (RG entries added 2026-12-06; this document).
@@ -244,13 +244,13 @@ restructure the HTML/CSS.
 
 === TASK 4: documentation hygiene (Gap B) ===
 
-1. docs/session_20261130_k_option_deprecation.md: append a short "Residual
+1. docs/sessions/session-20261130-k_option_deprecation.md: append a short "Residual
    status update (2026-12-10)" note at the end of the Residuals section (or
    annotate the two bullets inline) stating: the regression canary residual
    was resolved for 2D on 2026-12-06 (RG1-RG3, see
-   docs/session_20261206_reg_nested_cv_group_awareness_implementation.md)
+   docs/sessions/session-20261206-reg_nested_cv_group_awareness_implementation.md)
    and for conn on <date of TASK 1>, and the stale-wording residual was
-   resolved per docs/session_20261210_k_deprecation_residuals_assessment.md.
+   resolved per docs/sessions/session-20261210-k_deprecation_residuals_assessment.md.
    Do not rewrite history in the document; annotate only.
 2. docs/dev_prompts.md line ~80: mark the corresponding bullet as done with
    the same pointers.
@@ -282,7 +282,7 @@ restructure the HTML/CSS.
 No code changed; nothing to verify beyond the evidence cited above:
 
 - RG1-RG3 presence and PASS: `run_canaries.sh:70-75, 91-96` and
-  `docs/session_20261206_reg_nested_cv_group_awareness_implementation.md`
+  `docs/sessions/session-20261206-reg_nested_cv_group_awareness_implementation.md`
   (V2/V3/V4 PASS rows).
 - Conn-reg absence: `run_canaries_conn.sh` invokes only `connectivity_ml.sh`
   (line 46); no other script in `data/leakage_canary/` references

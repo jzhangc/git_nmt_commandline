@@ -2,7 +2,7 @@
 
 Date: 2026-12-09
 Scope: implements the fix planned in
-`docs/session_20261209_cv_only_plsda_val_leak_fix_plan.md` (same day), in the
+`docs/sessions/session-20261209-cv_only_plsda_val_leak_fix_plan.md` (same day), in the
 RBioFS package (`~/Documents/git_repo/git_RBioFS`, nightly branch) and this
 repo. Plan verdict re-verified against source before implementation; all four
 root-cause claims (RC1 whole-dataset z-score hardcodes, RC2 `segments.type`

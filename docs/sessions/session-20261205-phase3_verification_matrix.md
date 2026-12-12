@@ -1,10 +1,10 @@
 # Session summary: Phase 3 verification matrix (D1 fix)
 
 Date: 2026-12-05
-Scope: Phase 3 of `docs/session_20261202_d1_root_cause_and_fix_plan.md`
+Scope: Phase 3 of `docs/sessions/session-20261202-d1_root_cause_and_fix_plan.md`
 (verification matrix) for the D1 pcutoff-edge fix. Phase 1 (RBioFS
 v0.8.3-20261202) and Phase 2 (repo rollout, see
-`docs/session_20261205_phase2_repo_changes.md`) were already implemented.
+`docs/sessions/session-20261205-phase2_repo_changes.md`) were already implemented.
 All runs executed from the repo root with
 `random_state=1` (default), default configs unless noted.
 

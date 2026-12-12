@@ -4,7 +4,7 @@ Date: 2026-12-05
 Scope: `R_files/reg_input_dat_process_2d.R`, `R_files/reg_input_dat_process.R`,
 `train_reg.sh`, `connectivity_ml_reg.sh`.
 Origin: the "Recommendation (not done, out of scope)" residual in
-`docs/session_20261130_k_option_deprecation.md` (found during verification
+`docs/sessions/session-20261130-k_option_deprecation.md` (found during verification
 Round 3, run R7). This document assesses that recommendation and produces the
 implementation plan plus a detailed prompt. No code is changed here.
 
@@ -166,9 +166,9 @@ Copy everything below the line into a fresh session to implement the fix.
 **Prompt: implement early numeric-y validation for the regression pipelines**
 
 Repo: `/Users/jingzhang/Documents/git_repo/git_nmt_commandline`. Read
-`AGENTS.md` first. Context: `docs/session_20261130_k_option_deprecation.md`
+`AGENTS.md` first. Context: `docs/sessions/session-20261130-k_option_deprecation.md`
 (Residuals section, "Recommendation", and Verification Round 3/R7) and
-`docs/session_20261205_numeric_y_validation_plan.md` (the assessment and plan
+`docs/sessions/session-20261205-numeric_y_validation_plan.md` (the assessment and plan
 you are implementing; follow that plan exactly).
 
 Task: regression requires a numeric response, but today a categorical y (e.g.
@@ -268,7 +268,7 @@ deviation from the plan with its reason.
 This plan does not address: the regression nested-CV group-awareness residual
 (`rbioClass_svm_ncv_fs` row-level outer folds, `group_aware_svm_cv()`
 application), the D1 pcutoff edge (already fixed per
-`docs/session_20261202_d1_root_cause_and_fix_plan.md`), the CV-only PLS-DA
+`docs/sessions/session-20261202-d1_root_cause_and_fix_plan.md`), the CV-only PLS-DA
 validation leak, or the missing regression canary. A regression canary dataset
 with a categorical-y negative case would be a natural follow-up once a canary
 suite for regression exists.

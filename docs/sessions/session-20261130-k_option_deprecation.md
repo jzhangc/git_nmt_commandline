@@ -176,7 +176,7 @@ Regression rounds (all with `train_reg.sh`; R3/R4 on
   `cv_reg_ml_svm.R` still use the base `rbioClass_svm_ncv_fs` (row-level outer
   folds, no `sampleIds`) and compute `svm_m_cv` on pre-transformed data — the
   same pre-audit pattern documented as R2 in
-  `docs/session_20261128_leakage_group_awareness.md`. The `-k` feature-selection
+  `docs/sessions/session-20261128-leakage_group_awareness.md`. The `-k` feature-selection
   leak is fixed, but group-awareness of the regression CV itself is not.
   `group_aware_svm_cv()` is ready to apply the same way.
 - **CV-only PLS-DA validation** (`cv_plsda_val_svm.R`): package-side mean-only
@@ -189,12 +189,12 @@ Regression rounds (all with `train_reg.sh`; R3/R4 on
 > **Residual status update (2026-12-10):** both residuals above are resolved.
 > The regression canary residual was resolved for the 2D pipeline on
 > 2026-12-06 (RG1-RG3, see
-> `docs/session_20261206_reg_nested_cv_group_awareness_implementation.md`) and
+> `docs/sessions/session-20261206-reg_nested_cv_group_awareness_implementation.md`) and
 > for the connectivity regression pipeline on 2026-12-10 (RG1R-RG3R in
 > `data/leakage_canary/run_canaries_conn_reg.sh`). The stale-wording residual
 > was resolved per
-> `docs/session_20261210_k_deprecation_residuals_assessment.md` (implemented
-> in `docs/session_20261210_k_deprecation_residuals_implementation.md`). The
+> `docs/sessions/session-20261210-k_deprecation_residuals_assessment.md` (implemented
+> in `docs/sessions/session-20261210-k_deprecation_residuals_implementation.md`). The
 > conn-regression canary work also uncovered and fixed a live flag-plumbing
 > bug: `-l` and `-x` were missing from the getopts string in
 > `scripts/sys_init_reg_conn.sh`, so every `connectivity_ml_reg.sh -l` / `-x`
@@ -280,7 +280,7 @@ because its folds do not land on the edge, which is why the path looked healthy
 in the 2026-11-30 conn canary suite and failed in R5.
 
 Secondary defects found in the same forensics (fix details in
-`docs/session_20261202_d1_root_cause_and_fix_plan.md`):
+`docs/sessions/session-20261202-d1_root_cause_and_fix_plan.md`):
 
 - randomForest C-level `cptable` error on p=2 feature sets (folds 1-2); caught
   by the per-fold tryCatch (fallback = all features) but should be guarded.

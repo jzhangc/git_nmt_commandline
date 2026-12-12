@@ -1,7 +1,7 @@
 # Session summary: Phase 2 repo changes (D1 fix rollout)
 
 Date: 2026-12-05
-Scope: Phase 2 of `docs/session_20261202_d1_root_cause_and_fix_plan.md`,
+Scope: Phase 2 of `docs/sessions/session-20261202-d1_root_cause_and_fix_plan.md`,
 in this repo (`git_nmt_commandline`). Phase 1 (RBioFS package, v0.8.3-20261202)
 was already implemented. Phase 3 (verification matrix) is NOT yet run.
 
@@ -77,7 +77,7 @@ were made.
   U1/T-calls; flagging only so a future U2 failure is not mistaken for a
   script bug.
 - Phase 3 done criteria still pending: 3.1-3.5 runs, and flipping the Status
-  line in `docs/session_20261202_d1_root_cause_and_fix_plan.md` to
+  line in `docs/sessions/session-20261202-d1_root_cause_and_fix_plan.md` to
   "resolved".
 
 ## Delegation note

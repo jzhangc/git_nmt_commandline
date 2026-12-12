@@ -3,7 +3,7 @@
 Date: 2026-12-10
 Repo: `~/Documents/git_repo/git_RBioFS` (nightly branch, working tree; RBioFS bumped
 `0.8.5-20261209` -> `0.8.6-20261210`). `git_nmt_commandline` untouched except this doc.
-Plan verified and executed: `docs/session_20261210_pls_zscore_minmax_plan_and_zcore_typo_rename.md`
+Plan verified and executed: `docs/sessions/session-20261210-pls_zscore_minmax_plan_and_zcore_typo_rename.md`
 (Part 2 design, Part 3 prompt).
 
 ## 1. Plan verification (pre-implementation audit)

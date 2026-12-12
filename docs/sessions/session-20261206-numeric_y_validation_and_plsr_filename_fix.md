@@ -4,9 +4,9 @@ Date: 2026-12-06 (implementation started 2026-12-05)
 Scope: `R_files/reg_input_dat_process_2d.R`, `R_files/reg_input_dat_process.R`,
 `train_reg.sh`, `connectivity_ml_reg.sh`, `README.md`.
 Origin: implements the plan in
-`docs/session_20261205_numeric_y_validation_plan.md`, which assessed the
+`docs/sessions/session-20261205-numeric_y_validation_plan.md`, which assessed the
 "Recommendation (not done, out of scope)" residual from
-`docs/session_20261130_k_option_deprecation.md` (Verification Round 3, run R7).
+`docs/sessions/session-20261130-k_option_deprecation.md` (Verification Round 3, run R7).
 During verification, a pre-existing PLSR filename bug in `connectivity_ml_reg.sh`
 was discovered (V5) and fixed in the same session. No other code was changed.
 
@@ -95,7 +95,7 @@ canary annot with categorical / numeric `y` column, 160 rows matching
 
 - Regression nested-CV group-awareness (`rbioClass_svm_ncv_fs` row-level outer
   folds; `group_aware_svm_cv()` application) — per
-  `docs/session_20261205_numeric_y_validation_plan.md` "Out of scope".
+  `docs/sessions/session-20261205-numeric_y_validation_plan.md` "Out of scope".
 - CV-only PLS-DA validation leak (`cv_plsda_val_svm.R` whole-set z-score).
 - Missing regression canary suite: a categorical-y negative canary would be a
   natural follow-up, and the V5 PLSR filename failure would have caught it had a

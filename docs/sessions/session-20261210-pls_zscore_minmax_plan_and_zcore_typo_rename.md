@@ -2,7 +2,7 @@
 
 Date: 2026-12-10
 Repos: `~/Documents/git_repo/git_RBioFS` (nightly branch, working tree), `~/Documents/git_repo/git_nmt_commandline`.
-Predecessor: `docs/session_20261209_cv_only_plsda_val_leak_fix_implementation.md` (RBioFS 0.8.5-20261209 leak fix, uncommitted in both repos at the time of writing).
+Predecessor: `docs/sessions/session-20261209-cv_only_plsda_val_leak_fix_implementation.md` (RBioFS 0.8.5-20261209 leak fix, uncommitted in both repos at the time of writing).
 
 ## Part 1 — `zcore_minmax` is a typo; renamed to `zscore_minmax` (implemented and verified this session)
 
@@ -156,7 +156,7 @@ gates extended to min-max, and only if a real use case appears.
 ```text
 Implement Phase A of the PLS-DA/PLSR zscore_minmax migration in the RBioFS package
 (~/Documents/git_repo/git_RBioFS, nightly branch). Design and rationale:
-git_nmt_commandline/docs/session_20261210_pls_zscore_minmax_plan_and_zcore_typo_rename.md
+git_nmt_commandline/docs/sessions/session-20261210-pls_zscore_minmax_plan_and_zcore_typo_rename.md
 (Part 2). The function was renamed zcore_minmax -> zscore_minmax on 2026-12-10 (typo fix);
 use the new name everywhere.
 

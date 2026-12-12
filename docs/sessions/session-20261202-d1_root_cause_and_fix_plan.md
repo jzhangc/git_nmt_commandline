@@ -3,13 +3,13 @@
 Date: 2026-12-02
 Scope: RBioFS package (`~/Documents/git_repo/git_RBioFS`, v0.8.3-20261126) plus
 this repo (`git_nmt_commandline`). Resolves residual D1 from
-`docs/session_20261130_k_option_deprecation.md` (see its "D1 follow-up" section
+`docs/sessions/session-20261130-k_option_deprecation.md` (see its "D1 follow-up" section
 for the full forensics; that section is the authoritative record).
 Status: **resolved** (2026-12-05). Phase 1 (RBioFS 0.8.3-20261202) and Phase 2
 (repo rollout) implemented; Phase 3 verification matrix green on all five runs
 (3.1 D1 repro exit 0 with honest AUC, 3.2 full conn canary suite, 3.3 2D
 classification canary, 3.4 regression base variant, 3.5 package suite 170/170)
-— see `docs/session_20261205_phase3_verification_matrix.md`. Phases below are
+— see `docs/sessions/session-20261205-phase3_verification_matrix.md`. Phases below are
 self-contained prompts for execution, in order (kept as the record of what was
 applied).
 
@@ -152,7 +152,7 @@ Phase 1 done when: tests green, installed version bumped, deparse checks pass.
 ## Phase 2 prompt: repo changes (git_nmt_commandline)
 
 Work in the repo root. The D1 follow-up section of
-`docs/session_20261130_k_option_deprecation.md` is already written; do not
+`docs/sessions/session-20261130-k_option_deprecation.md` is already written; do not
 re-document the forensics.
 
 ### 2.1 Same pcutoff edge in the whole-dataset univariate screens
@@ -176,13 +176,13 @@ semantics, out of scope here.
 In the "Known residual leakage" paragraph, replace the sentence:
 
     Also known: conn CV-only with CVUNI=TRUE (-u/-k) hard-terminates R mid
-    nested CV (package-level, see docs/session_20261130_k_option_deprecation.md,
+    nested CV (package-level, see docs/sessions/session-20261130-k_option_deprecation.md,
     residual D1).
 
 with a one-liner stating D1 was resolved: no hard termination occurred; the
 failure was the designed fs_failure path triggered by the RBioFS pcutoff edge,
 fixed in RBioFS 0.8.3-20261202; point to
-`docs/session_20261202_d1_root_cause_and_fix_plan.md`.
+`docs/sessions/session-20261202-d1_root_cause_and_fix_plan.md`.
 
 ### 2.3 Canary coverage: U2 (group canary + -u, the R5 case)
 

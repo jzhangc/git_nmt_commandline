@@ -4,7 +4,7 @@ Date: 2026-11-30
 Scope: `connectivity_ml.sh` pipeline (connectivity 3D `.mat` classification):
 `input_dat_process.R` -> `univariate.R` -> `ml_svm.R` / `ml_svm_nofs.R` /
 `cv_ml_svm.R` / `cv_ml_svm_nofs.R` -> `plsda_val_svm.R` / `cv_plsda_val_svm.R`.
-Follow-up to the 2D audit (`docs/session_20261128_leakage_group_awareness.md`,
+Follow-up to the 2D audit (`docs/sessions/session-20261128-leakage_group_awareness.md`,
 commit "0.5.x-20261129: leakage proof for train_class"): verify whether the
 shared, already-fixed ML R files plus the conn-specific surfaces (shell `-k`
 branch, `.mat` input processor, `log2_trans` path) are leakage-proof and

@@ -71,7 +71,7 @@ explicit structure instead of engine choice:
   group-aware; D1 pcutoff boundary bug resolved (RBioFS 0.8.3-20261202,
   mirrored in `R_files/univariate*.R`); residual: regression nested CV is
   still row-level (group-awareness pending). Sources:
-  `docs/session_20261205_phase3_verification_matrix.md` (all Phase 3 criteria
+  `docs/sessions/session-20261205-phase3_verification_matrix.md` (all Phase 3 criteria
   met, D1 resolved end-to-end) and the "Known residual leakage" paragraph in
   AGENTS.md.
 - Univariate node: `&nbsp;`-induced double space cleaned; wording kept

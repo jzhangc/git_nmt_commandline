@@ -2,7 +2,7 @@
 
 Date: 2026-12-10
 Task: verify the recommendation prompt in
-`docs/session_20261210_k_deprecation_residuals_assessment.md`, then implement
+`docs/sessions/session-20261210-k_deprecation_residuals_assessment.md`, then implement
 it (TASKs 1-4), test thoroughly, and export this summary.
 
 ## 1. Prompt verification (pre-implementation audit)
@@ -17,7 +17,7 @@ before implementation:
 | 2D regression canary exists: RG1-RG3 entries (`run_canaries.sh:70-75`), RMSE summary block (`:91-96`), `canary_reg_group.csv` design (`make_canaries.R:100-124`) | yes |
 | Live `-k` semantics to mirror: `scripts/sys_init_class_2d.sh:120-131` (WARNING + `UFLAG=0; CVUNI=TRUE`), help wording `src/help_var_class_2d:19-20` | yes |
 | Stale-wording inventory: `data/test_util.sh` lines 35/73/167-171/195-196; `data/docs/index.html` + `NMT_interactional.html` at the 7 cited spots | yes, all line numbers matched |
-| Residual lists to annotate: `docs/session_20261130_k_option_deprecation.md:184-187`, `docs/dev_prompts.md:79-80` | yes |
+| Residual lists to annotate: `docs/sessions/session-20261130-k_option_deprecation.md:184-187`, `docs/dev_prompts.md:79-80` | yes |
 
 The prompt was implementable as written (Option A for `test_util.sh`, no
 `.gitignore` change, Observation C deferred).
@@ -126,7 +126,7 @@ and is not part of the `_w_prior.csv` residual list.
 
 ### TASK 4 — documentation hygiene (Gap B)
 
-- `docs/session_20261130_k_option_deprecation.md`: annotated the two residual
+- `docs/sessions/session-20261130-k_option_deprecation.md`: annotated the two residual
   bullets with a "Residual status update (2026-12-10)" block (2D canaries
   2026-12-06; conn-regression canaries 2026-12-10; stale wording resolved;
   the getopts bug noted). History kept as written.
@@ -179,6 +179,6 @@ and is not part of the `_w_prior.csv` residual list.
   in the canary suites; deleting `test_util.sh` (Option B).
 - No git commits in either repo (policy: commit only on request). Changed
   files in this repo: `scripts/sys_init_reg_conn.sh`,
-  `docs/session_20261130_k_option_deprecation.md`, `docs/dev_prompts.md`,
+  `docs/sessions/session-20261130-k_option_deprecation.md`, `docs/dev_prompts.md`,
   plus gitignored local files under `data/`. Changed files in `e1071mc`:
   `R/e1071mc_cv_fold.R`, `inst/NEWS.Rd`, `DESCRIPTION`.
