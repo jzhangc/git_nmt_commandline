@@ -70,9 +70,36 @@ Not run: a full pipeline execution (20-min class; the change is display-only and
 a real run as optional/user's call). The leakage canary suite was not re-run; nothing in the
 execution path changed — only echo/cat display strings.
 
-## Residual noted (not fixed, out of agreed scope)
+## Follow-up fix (2026-12-12, same session): classification-path display defect
 
-The classification R scripts carry a milder variant of the same display defect
-(e.g. `R_files/cv_ml_svm_nofs.R:355` prints `cv_only_..._final_svm_model.Rdata` while saving
-`cv_only_nofs_...`; `train_class.sh:266` prints the bare name regardless of `-x`/`-l` prefixes).
-The plan explicitly scoped classification out; left as-is.
+The original plan explicitly scoped classification out, and the first implementation pass left
+the residual noted. The user then asked to fix it. The classification paths carried the same
+display-defect class (prefix-blind shell banner; prefix-less R prints), fixed as follows:
+
+1. `train_class.sh:266` and `connectivity_ml.sh:281`:
+   `echo -e "SVM model file: ${COLOUR_GREEN_L}$(basename "$svm_model_file")${NO_COLOUR}"`
+   (was a hardcoded bare `${MAT_FILENAME_WO_EXT}_final_svm_model.Rdata`, ignoring the
+   `cv_only_`/`nofs_` prefixes computed in the `$svm_model_file` if/else at
+   `train_class.sh:241-253` / `connectivity_ml.sh:256-268`). The "SVM" label is kept: the
+   classification model genuinely is an SVM saved as `_final_svm_model.Rdata`.
+2. `R_files/cv_ml_svm_nofs.R:355`: print prefix `cv_only_` -> `cv_only_nofs_` to match the
+   `save()` at line 335.
+3. `R_files/ml_svm_nofs.R:442`: print gained the `nofs_` prefix to match the `save()` at
+   line 414.
+
+Already correct, untouched: `ml_svm.R:798` and `cv_ml_svm.R:657` (print matches save), and the
+PLS-DA validation scripts (`plsda_val_svm.R:323` / `cv_plsda_val_svm.R:288` print
+`_final_plsda_model.Rdata` names matching their `save()` calls at lines 302 / 266).
+`z_legacy/*` and `experimental.R` not touched (frozen / do-not-rely).
+
+Follow-up verification (all passed):
+
+1. `bash -n train_class.sh && bash -n connectivity_ml.sh` — pass.
+2. `Rscript parse()` on `cv_ml_svm_nofs.R` and `ml_svm_nofs.R` — pass.
+3. `git diff --stat`: exactly the four intended one-line hunks.
+4. An R-based save-vs-print filename comparison across all four classification SVM scripts
+   (`ml_svm`, `ml_svm_nofs`, `cv_ml_svm`, `cv_ml_svm_nofs`): ALL MATCH.
+5. Naming dry run (same four `XFLAG`/`LFLAG` combos as the regression pass) produced
+   `cv_only_nofs_` / `cv_only_` / `nofs_` / bare `_final_svm_model.Rdata` names as expected.
+
+No residual from this defect class remains in the live (non-legacy) codebase.

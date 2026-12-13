@@ -439,7 +439,7 @@ cat("SVM modelling with nested cross-validation\n")
 cat("-------------------------------------\n")
 svm_m
 cat("Total internal cross-validation accuracy: ", svm_m$tot.accuracy / 100, "\n")
-cat("Final SVM model saved to file: ", paste0(CONFIG_LIST$MAT_FILE_NO_EXT, "_final_svm_model.Rdata\n"))
+cat("Final SVM model saved to file: ", paste0("nofs_", CONFIG_LIST$MAT_FILE_NO_EXT, "_final_svm_model.Rdata\n"))
 cat("\n\n")
 cat("SVM permutation test\n")
 cat("-------------------------------------\n")
