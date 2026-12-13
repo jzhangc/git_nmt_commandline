@@ -12,17 +12,16 @@ Please cite the following if you are to use this application:
 
 ## Version History
 
+    - Waterbox
+      - Prediction module updates
+        - Prediction module for regression model added
+
     - 0.5.x-20261212
       - Other
         - Cosmetic fix: the regression PLSR-validation banner (train_reg.sh, connectivity_ml_reg.sh) and the "Final SVM model saved to file" lines in the four regression R scripts now print the actual saved SVR model filename (correct _final_svr_model.Rdata suffix and cv_only_/nofs_ prefixes) instead of hardcoded _final_svm_model.Rdata names; display-only, no analysis behavior changed. This closes the label-mismatch residual recorded in docs/sessions/session-20261206-numeric_y_validation_and_plsr_filename_fix.md
         - Cosmetic fix (classification, same defect class): the PLS-DA-validation banner (train_class.sh, connectivity_ml.sh) now prints the actual saved SVM model filename via $svm_model_file instead of a hardcoded bare _final_svm_model.Rdata name (previously ignored the cv_only_/nofs_ prefixes in -x/-l modes), and the "Final SVM model saved to file" lines in cv_ml_svm_nofs.R and ml_svm_nofs.R now match their save() filenames (cv_only_nofs_/nofs_ prefixes); display-only, no analysis behavior changed
         - Session summaries added: docs/sessions/session-20261212-svr_model_label_assessment_and_fix_plan.md (assessment + fix plan; its "no R-side counterpart" claim was corrected post-implementation), docs/sessions/session-20261212-svr_model_label_fix.md (implementation + verification); the 20261206 residual bullet is annotated as assessed with a pointer to the plan
         - docs/dev_prompts.md extended with the 20261212 assessment/verification and version-bump prompts
-
-    - Waterbox
-
-      - Prediction module updates
-        - Prediction module for regression model added
 
     - 0.5.x-20261210
       - SVM module updates
