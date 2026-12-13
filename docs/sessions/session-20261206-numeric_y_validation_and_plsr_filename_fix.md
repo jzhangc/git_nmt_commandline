@@ -103,4 +103,7 @@ canary annot with categorical / numeric `y` column, 160 rows matching
 - Adjacent (not fixed, not in this scope): V5 stdout prints "SVM model file:
   ..._final_svm_model.Rdata" as a label while the saved model is
   `*_final_svr_model.Rdata` — cosmetic label mismatch in the PLSR validation
-  display of the conn-regression path.
+  display of the conn-regression path. (Assessed 2026-12-12: still open, and the
+  same defect also exists in `train_reg.sh:239`; fix plan and implementation
+  prompt in
+  `docs/sessions/session-20261212-svr_model_label_assessment_and_fix_plan.md`.)

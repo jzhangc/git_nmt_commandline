@@ -85,10 +85,18 @@ Is it possible to replace center_scale() with zscore_minmax() in the PLSDA and P
 Verify the recommendation fix (i.e. detailed instruction, or prompt), found here: /Users/jingzhang/Documents/git_repo/git_nmt_commandline/docs/sessions/session_20261210_pls_zscore_minmax_plan_and_zcore_typo_rename.md. If all good, implement the recommendation fix. Test the implementation thoroughly. Use sub-agents to delegate and offset context piling, if needed. When done, export a session summary to /docs.
 
 **misc fixes from session 20261130:**
+
 Please assess and propose solutions for the following issues from here: docs/sessions/session_20261130_k_option_deprecation.md:
 - [DONE 2026-12-10] Canary coverage: data/leakage_canary/ covers the two classification pipelines only; no regression canary exists. → 2D resolved 2026-12-06 (RG1-RG3); connectivity regression resolved 2026-12-10 (RG1R-RG3R, data/leakage_canary/run_canaries_conn_reg.sh). See docs/sessions/session_20261210_k_deprecation_residuals_implementation.md.
 - [DONE 2026-12-10] data/test_util.sh (scratch) and the generated data/docs/sessions/*.html still carry pre-change -k/_w_prior.csv wording. → test_util.sh aligned with live semantics; both HTML files patched. See docs/sessions/session_20261210_k_deprecation_residuals_implementation.md.
 Produce a session summary to /docs. The Session summary should include a detailed instruction (i.e. prompt) to implement the fix. 
+
+**misc fixes from session 20261206:PLSR label mismatch:**
+
+Assess the "Adjacent (not fixed, not in this scope): V5 stdout prints "SVM model file: ..._final_svm_model.Rdata" as a label while the saved model is *_final_svr_model.Rdata — cosmetic label mismatch in the PLSR validation display of the conn-regression path." issue from here: docs/sessions/session_20261206-numeric_y_validation_and_plsr_filename_fix.md, to see if it still needs to be fixed. Come up with a plan if so. The Session summary should include a detailed instruction (i.e. prompt) to implement the fix.
+
+Verify the fix plan (i.e. detailed instruction, or prompt), found here: docs/sessions/session-20261212-svr_model_label_assessment_and_fix_plan.md. If all good, implement the fix. Test the implementation thoroughly. Use sub-agents to delegate and offset context piling, if needed. When done, export a session summary to /docs.
+
 
 ## flowchart updates
 
@@ -119,3 +127,6 @@ Update the version number in zzz to 0.5.x-20261207. Update README.md to reflect 
 
 **version bump: 0.5.x-20261210**  
 Update the version number in zzz to 0.5.x-20261210. Update README.md to reflect updates up to the current state, following the existing format. Finally, commit and push to the nightly branch.
+
+**version bump: 0.5.x-20261212**  
+Update the version number in zzz to 0.5.x-20261212. Update README.md to reflect updates up to the current state, following the existing format. Finally, commit and push to the nightly branch.

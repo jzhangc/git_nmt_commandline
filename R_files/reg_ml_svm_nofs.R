@@ -267,7 +267,7 @@ cat("SVM modelling with nested cross-validation\n")
 cat("-------------------------------------\n")
 svm_m
 cat("Total internal cross-validation RMSE: ", rbioReg_svm_rmse(object = svm_m), "\n")
-cat("Final SVM model saved to file: ", paste0(MAT_FILE_NO_EXT, "_final_svm_model.Rdata\n"))
+cat("Final SVM model saved to file: ", paste0("nofs_", MAT_FILE_NO_EXT, "_final_svr_model.Rdata\n"))
 cat("Data with selected features saved to file: ", paste0(MAT_FILE_NO_EXT, "_dl.csv\n"))
 cat("\n\n")
 cat("SVM permutation test\n")
