@@ -97,6 +97,11 @@ Assess the "Adjacent (not fixed, not in this scope): V5 stdout prints "SVM model
 
 Verify the fix plan (i.e. detailed instruction, or prompt), found here: docs/sessions/session-20261212-svr_model_label_assessment_and_fix_plan.md. If all good, implement the fix. Test the implementation thoroughly. Use sub-agents to delegate and offset context piling, if needed. When done, export a session summary to /docs.
 
+**misc fixes from session 20261209:rbioReg_plsr perm fix:**  
+
+Assess the "rbioReg_plsr_perm verbose-branch perm.method bug remains (pre-existing, unreachable with verbose = FALSE)." issue from here: docs/sessions/session-20261209-cv_only_plsda_val_leak_fix_implementation.md, to see if it still needs to be fixed. Come up with a plan if so. The Session summary should include a detailed instruction (i.e. prompt) to implement the fix.
+
+Verify the fix plan (i.e. detailed instruction, or prompt), found here: docs/sessions/session-20261213-rbioReg_plsr_perm_verbose_bug_assessment_and_fix_plan.md. If all good, implement the fix. Test the implementation thoroughly. Use sub-agents to delegate and offset context piling, if needed. When done, export a session summary to /docs.
 
 ## flowchart updates
 
@@ -113,20 +118,30 @@ Update README.md for the following: (1) bug fix type items are always listed at 
 
 ## version bumps
 
-**version bump: 0.5.x-20261201**
+**version bump: 0.5.x-20261201**  
+
 Update the version number in zzz to 0.5.x-20261201. Update README.md to reflect this version number and IF NEEDED, its content. Finally, commit and push to the nightly branch.  
 
-**version bump: 0.5.x-20261205**
+**version bump: 0.5.x-20261205**  
+
 Replace the original flowchart in the README.md with the new flowchart (project_workflow_v2.png). Bump the version number to 0.5.x-20261205. Update README.md to reflect the changes up to the current state, and following the existing format. Commit and push to the nightly branch.
 
-**version bump: 0.5.x-20261206**
+**version bump: 0.5.x-20261206**  
+
 Update the version number in zzz to 0.5.x-20261206. Update README.md to reflect updates up to the current state, following the existing format. Finally, commit and push to the nightly branch.  
 
 **version bump: 0.5.x-20261207**  
+
 Update the version number in zzz to 0.5.x-20261207. Update README.md to reflect updates up to the current state, following the existing format. Finally, commit and push to the nightly branch.
 
 **version bump: 0.5.x-20261210**  
+
 Update the version number in zzz to 0.5.x-20261210. Update README.md to reflect updates up to the current state, following the existing format. Finally, commit and push to the nightly branch.
 
 **version bump: 0.5.x-20261212**  
+
 Update the version number in zzz to 0.5.x-20261212. Update README.md to reflect updates up to the current state, following the existing format. Finally, commit and push to the nightly branch.
+
+**version bump: 0.5.x-20261213**  
+
+Update the version number in zzz to 0.5.x-20261213. Implement the following README.md convention: updates to session summaries/files should not be tracked in the main README.md. Update README.md to reflect updates up to the current state, following the existing format. Finally, commit and push to the nightly branch.

@@ -16,6 +16,11 @@ Please cite the following if you are to use this application:
       - Prediction module updates
         - Prediction module for regression model added
 
+    - 0.5.x-20261213
+      - SVM module updates
+        - RBioFS dependency: the rbioReg_plsr_perm() verbose-branch bug is fixed in RBioFS 0.8.4-20261213: the verbose progress message (verbose defaults to TRUE) referenced an unbound perm.method name, so any default call of the exported function errored with "object 'perm.method' not found" before running a single permutation; the fix binds perm.method <- "by_y" locally (the function implements label permutation only) and clears the corresponding R CMD check NOTE
+        - No code or behavior change in this repo: both regression PLSR-validation callers (reg_plsr_val_svm.R, cv_reg_plsr_val_svm.R) pass verbose = FALSE and are unaffected; end-to-end canary RG1 re-verified after the fix (exit 0, honest group-aware final-CV RMSE 1.1603)
+
     - 0.5.x-20261212
       - Other
         - Cosmetic fix: the regression PLSR-validation banner (train_reg.sh, connectivity_ml_reg.sh) and the "Final SVM model saved to file" lines in the four regression R scripts now print the actual saved SVR model filename (correct _final_svr_model.Rdata suffix and cv_only_/nofs_ prefixes) instead of hardcoded _final_svm_model.Rdata names; display-only, no analysis behavior changed. This closes the label-mismatch residual recorded in docs/sessions/session-20261206-numeric_y_validation_and_plsr_filename_fix.md
