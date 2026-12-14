@@ -92,6 +92,7 @@
 - `ICEBOX` exists only on the `nightly` branch and is always the topmost entry in the version history section.
 - `ICEBOX` is not a release version and must not be used in production.
 - Version-bump entries are dated `0.5.x-YYYYMMDD` and follow the existing format (module-update categories with bullet items); they record substantive changes only, per the session-notes convention above.
+- README convention: updates to `AGENTS.md` are also NOT tracked in the main `README.md` version history.
 
 ## Development
 - No formal test suite exists. `R_files/test.R` and `R_files/test2.R` are placeholder stubs.
