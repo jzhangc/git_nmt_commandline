@@ -12,7 +12,7 @@ Please cite the following if you are to use this application:
 
 ## Version History
 
-    - Waterbox
+    - ICEBOX
       - Prediction module updates
         - Prediction module for regression model added
 
@@ -25,7 +25,6 @@ Please cite the following if you are to use this application:
       - Other
         - Cosmetic fix: the regression PLSR-validation banner (train_reg.sh, connectivity_ml_reg.sh) and the "Final SVM model saved to file" lines in the four regression R scripts now print the actual saved SVR model filename (correct _final_svr_model.Rdata suffix and cv_only_/nofs_ prefixes) instead of hardcoded _final_svm_model.Rdata names; display-only, no analysis behavior changed. This closes the label-mismatch residual recorded in docs/sessions/session-20261206-numeric_y_validation_and_plsr_filename_fix.md
         - Cosmetic fix (classification, same defect class): the PLS-DA-validation banner (train_class.sh, connectivity_ml.sh) now prints the actual saved SVM model filename via $svm_model_file instead of a hardcoded bare _final_svm_model.Rdata name (previously ignored the cv_only_/nofs_ prefixes in -x/-l modes), and the "Final SVM model saved to file" lines in cv_ml_svm_nofs.R and ml_svm_nofs.R now match their save() filenames (cv_only_nofs_/nofs_ prefixes); display-only, no analysis behavior changed
-        - Session summaries added: docs/sessions/session-20261212-svr_model_label_assessment_and_fix_plan.md (assessment + fix plan; its "no R-side counterpart" claim was corrected post-implementation), docs/sessions/session-20261212-svr_model_label_fix.md (implementation + verification); the 20261206 residual bullet is annotated as assessed with a pointer to the plan
         - docs/dev_prompts.md extended with the 20261212 assessment/verification and version-bump prompts
 
     - 0.5.x-20261210
@@ -36,15 +35,11 @@ Please cite the following if you are to use this application:
       - Other
         - Regression connectivity canary added, closing the conn-regression leakage-canary coverage gap: make_canaries_conn.R gains canary_conn_reg_group.mat (40 subjects x 4 slices, continuous subject-level outcome = subject effect sd 1 + within-slice noise sd 0.25, 16-bit subject fingerprint on edges 1:16) with a parallel annotation (annot_conn_reg.csv), and the new runner run_canaries_conn_reg.sh drives connectivity_ml_reg.sh with RG1R (cv-only -l), RG2R (cv-only -u) and RG3R (regular) entries; verified honest final-CV RMSE 0.93-1.04 (theoretical ~1.03) vs ~0.25 for a row-level leaking fold assignment
         - Stale pre-change -k/_w_prior.csv wording cleaned up in the local scratch data/test_util.sh and the generated data/docs/*.html workflow docs (untracked local files)
-        - Session summaries added: docs/sessions/session-20261210-k_deprecation_residuals_assessment.md, docs/sessions/session-20261210-k_deprecation_residuals_implementation.md, docs/sessions/session-20261210-pls_zscore_minmax_plan_and_zcore_typo_rename.md, docs/sessions/session-20261210-pls_zscore_minmax_migration_implementation.md; the stale residual lists in docs/sessions/session-20261130-k_option_deprecation.md and docs/dev_prompts.md are annotated with their resolution status
 
     - 0.5.x-20261209
       - SVM module updates
         - Behavior note: validation RMSEP/adjCV values and therefore occasionally the selected ncomp (plsda_m_optim) change by design (honest per-segment transform); final model coefficients, score/VIP plots and AUC values are unchanged (verified old-vs-new: coefficients equal within 1e-12; absolute predict() values gain the one-hot column-mean intercept, a constant per-class shift that leaves ranks/AUC untouched)
         - The CV-only PLS-DA/PLSR validation leak (residual R1, carried since the 2026-11-28 audit) is fixed via RBioFS 0.8.5-20261209: the validation CV (RMSEP curve for ncomp selection and the permutation-test statistic) now uses per-segment center+scale fit on each segment's training rows only, instead of the whole-dataset z-score used as-is; cv_plsda_val_svm.R / cv_reg_plsr_val_svm.R no longer pre-z-score and pass the raw svm_m$inputX to the package, while the whole-dataset transform still applies to the final model fit (all data = its training set)
-
-      - Other
-        - Session summaries added: docs/sessions/session-20261209-cv_only_plsda_val_leak_fix_plan.md, docs/sessions/session-20261209-cv_only_plsda_val_leak_fix_implementation.md
 
     - 0.5.x-20261207
       - SVM module updates
@@ -56,14 +51,12 @@ Please cite the following if you are to use this application:
 
       - Other
         - The regression group-leak canary (canary_reg_group.csv, 40 subjects x 4 rows, continuous subject-level outcome + 16-bit subject fingerprint) added to data/leakage_canary/; run_canaries.sh gains RG1-RG3 entries (cv-only -l, cv-only -u, regular) driving train_reg.sh with an RMSE summary. Verified: honest group-aware final-CV RMSE 1.11-1.20 on the canary (theoretical level ~1.03) vs 0.74 mean for the old row-level path (folds down to 0.40); real-data smoke (ordinal-encoded effort response) green in both modes
-        - Session summaries added: docs/sessions/session-20261206-reg_nested_cv_group_awareness_plan.md, docs/sessions/session-20261206-reg_nested_cv_group_awareness_implementation.md
 
     - 0.5.x-20261206
       - SVM module updates
         - A pre-existing bug fixed in the connectivity regression pipeline (connectivity_ml_reg.sh): after a full run, the final PLSR validation check looked for *_final_plsda_model.Rdata (classification-era naming) while the PLSR step saves *_final_plsr_model.Rdata, so every conn-regression run terminated with "Final PLSR model file not found" after the whole ML pipeline had completed; the check and the results display now use the PLSR naming (matching train_reg.sh)
 
       - Other
-        - Session summaries added: docs/sessions/session-20261205-numeric_y_validation_plan.md, docs/sessions/session-20261206-numeric_y_validation_and_plsr_filename_fix.md
         - dev prompt file renamed docs/dev_rompts.md -> docs/dev_prompts.md (typo fix) and extended with the numeric-y validation and version bump prompts
 
     - 0.5.x-20261205
@@ -75,9 +68,6 @@ Please cite the following if you are to use this application:
 
       - Figure updates
         - New workflow diagram v2 (docs/project_workflow_v2.png, .svg, .dot): publication-ready cluster-organized layout reflecting the current pipeline state (-u as the primary option with -k deprecated, group-aware CV via group_aware_svm_cv, D1 status); the README now displays the v2 diagram
-        
-      - Other
-        - Session summaries added: docs/sessions/session-20261202-d1_root_cause_and_fix_plan.md, docs/sessions/session-20261205-phase2_repo_changes.md, docs/sessions/session-20261205-phase3_verification_matrix.md, docs/sessions/session-20261205-project_workflow_v2_diagram.md
 
     - 0.5.x-20261201
       - SVM module updates
@@ -86,8 +76,6 @@ Please cite the following if you are to use this application:
    
       - Other
         - Connectivity leakage canary suite added under data/leakage_canary/: deterministic 3D .mat canaries (subject-fingerprint group leak, transform fit, univariate -k), generator (make_canaries_conn.R) and one-command runner (run_canaries_conn.sh); the transform-fit verifier (verify_transform_fit.R) works unchanged for the .mat pipeline
-        - Session summary added: docs/sessions/session-20261130-conn_leakage_group_awareness.md
-        - Session docs renamed to the session_YYYYMMDD_*.md naming scheme
 
     - 0.5.x-20261130
       - SVM module updates
@@ -98,7 +86,6 @@ Please cite the following if you are to use this application:
         
       - Other
         - Help text updated in all modules: -k documented as deprecated, -u as the primary option
-        - Session summary added: docs/sessions/session-20261130-k_option_deprecation.md
 
     - 0.5.x-20261129
       - SVM module updates
@@ -110,7 +97,6 @@ Please cite the following if you are to use this application:
         
       - Other
         - Leakage canary test suite added under data/leakage_canary/: deterministic canary datasets, transform-fit verifier, and a one-command runner (run_canaries.sh)
-        - Session summary added: docs/sessions/session-20261128-leakage_group_awareness.md
 
     - 0.5.x-20261017
       - Data processing modules updates
