@@ -166,3 +166,7 @@ add to AGENTS.md, README.md does not track updates to AGENTS.md as well
 **version bump: 0.5.x-20261214** 
 
 Update the version number in zzz to 0.5.x-20261214. Update README.md to reflect updates up to the current state, IF NEEDED, and following the existing format and conventions. Finally, commit and push to the nightly branch.
+
+**version bump: 0.5.x-20261214 and ICEBOX**
+
+Add the proposed fix to the ICEBOX section of the README.md, as an item with brief description: docs/sessions/session-20261214-pls_minmax_cv_comment_assessment_and_phase_b_plan.md. Finally, commit and push to the nightly branch.
