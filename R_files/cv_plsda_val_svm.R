@@ -108,8 +108,11 @@ setwd(RES_OUT_DIR) # the folder that all the results will be exports to
 load(file = MODEL_FILE)
 
 # ------ PLs-DA modelling ------
+# Pass raw features: the whole-dataset transform for the model fit and the
+# per-segment transform for the validation CV are both applied inside the
+# package (RBioFS >= 0.8.5); passing raw features keeps the validation
+# CV leak-free (no whole-dataset pre-z-score here).
 x <- svm_m$inputX
-x <- center_scale(x)$centerX
 y <- svm_m$inputY
 
 # inital modelling and ncomp optimization

@@ -22,7 +22,6 @@ GFLAG=1
 # below: CV univariate reduction
 UFLAG=1
 CVUNI=FALSE
-KFLAG=1  # prior univariate knowledge
 XFLAG=1  # cross-validation only flag
 LFLAG=1  # no feature selection flag
 
@@ -119,7 +118,13 @@ else
 				fi
 				;;
 			k)
-				KFLAG=0  # no to set CVUNI as FALSE is the default
+				# DEPRECATED: -k is now an alias of -u (kept for backward compatibility only).
+				# Since the 2026-11-26 leakage audit the old whole-dataset _w_prior.csv
+				# pre-filter no longer feeds the ML step, so -k behaves exactly like -u
+				# (univariate screening runs inside each nested CV fold on raw data).
+				echo -e "${COLOUR_YELLOW}WARNING: -k is deprecated and will be removed in a future release. It is now an alias of -u: the original -k pre-filter (univariate screen on the whole dataset) leaked test-set labels into feature selection, and after the 2026-11-26 leakage audit -k behaves exactly like -u. Please use -u instead.${NO_COLOUR}\n" >&2
+				UFLAG=0
+				CVUNI=TRUE
 				;;
 			u)
 				UFLAG=0
@@ -152,9 +157,7 @@ fi
 mand_flag_check "IFLAG:-i" "CFLAG:-c" "SFLAG:-s" "GFLAG:-g"
 
 opt_flag_check \
-	--mutex "KFLAG:UFLAG" \
-	"KFLAG:-k:incorporate univariate prior knowledge to SVM analysis." \
-	"UFLAG:-u:use univariate analysis result during CV-SVM-rRF-FS. NOTE: the analysis on all data is still done." \
+	"UFLAG:-u:use univariate analysis result during CV-SVM-rRF-FS (screening inside each nested CV fold). NOTE: -k is a deprecated alias of this option." \
 	"XFLAG:-x:cross-validation only." \
 	"LFLAG:-l:no feature selection."
 

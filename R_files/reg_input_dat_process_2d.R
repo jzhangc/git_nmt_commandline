@@ -46,6 +46,10 @@ if (length(unique(raw_csv[, DAT_PROCESS_CONFIG$Y_VAR])) == 1) {
   cat("single_value")
   quit()
 }
+if (!is.numeric(raw_csv[, DAT_PROCESS_CONFIG$Y_VAR])) {
+  cat("non_numeric_y")
+  quit()
+}
 
 y <- raw_csv[, DAT_PROCESS_CONFIG$Y_VAR]
 sampleid <- raw_csv[, DAT_PROCESS_CONFIG$SAMPLEID_VAR]
@@ -56,19 +60,19 @@ names(raw_sample_dfm)[-c(1:2)] <- names(raw_csv[, !names(raw_csv) %in% c(DAT_PRO
 feature_dat <- raw_sample_dfm[, -c(1:2)]
 id_dat <- raw_sample_dfm[, c(1:2)]
 
+# -- remove non-numeric columns (e.g. ID/group columns carried in the csv):
+# -- features must be numeric for the min-max / z-score transform and SVR --
+non_num_cols <- names(feature_dat)[which(!vapply(feature_dat, is.numeric, logical(1L)))]
+feature_dat <- feature_dat[, !names(feature_dat) %in% non_num_cols, drop = FALSE]
 # -- remove columns with only the same value --
 drop_cols <- names(feature_dat)[which(!vapply(feature_dat, function(x) length(unique(x)) > 1, logical(1L)))]
 feature_dat <- feature_dat[, !names(feature_dat) %in% drop_cols, drop = FALSE]
 # raw_sample_dfm[, -c(1:2)] <- raw_sample_dfm[, -c(1:2)][vapply(raw_sample_dfm[, -c(1:2)], function(x) length(unique(x)) > 1, logical(1L))] # remove columns with only the same value
 
-# -- data transformation --
-if (DAT_PROCESS_CONFIG$MINMAX_NORM) {
-  feature_dat <- apply(feature_dat, 2, FUN = function(x)(x-min(x))/(max(x)-min(x)))
-}
-
-if (DAT_PROCESS_CONFIG$ZSCORE_STAND) {
-  feature_dat <- center_scale(feature_dat, scale = FALSE)$centerX
-}
+# NOTE: min-max normalization and z-score centering are intentionally NOT applied here.
+# They must be fit on the training set only, then applied to the test set, to avoid
+# data leakage. The regression ML scripts (reg_ml_svm.R, reg_ml_svm_nofs.R) fit the
+# transform after the train/test split using the same flags stored in DAT_PROCESS_CONFIG.
 
 # -- data output --
 raw_sample_dfm_output <- cbind(id_dat, feature_dat)

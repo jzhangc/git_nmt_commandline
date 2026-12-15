@@ -15,8 +15,8 @@ Current version: $VERSION\n
 -y <string>: Continuous outcome (i.e. y) variable name.\n
 \n
 [OPTIONS]: Optional\n
--k: if to incorporate univariate prior knowledge to SVM analysis. NOTE: -k and -u are mutually exclusive. \n
--u: if to use univariate analysis result during CV-SVM-rRF-FS. NOTE: the analysis on all data is still done. \n
+-k: DEPRECATED (kept for backward compatibility only): now behaves exactly like -u. Deprecated because the original -k pre-filter (univariate screen on the whole dataset) leaked test-set labels into feature selection. Use -u instead. \n
+-u: Incorporate univariate prior knowledge to SVM analysis: the univariate screening runs inside each nested CV fold on the raw data (leak-free, group-aware). \n
 -x: Cross-validaion only, i.e. train-test split only happens during cross-validation. \n
 -l: No feature selection or "nofs" mode.\n
 -m <CONFIG>: Optoinal configuration file. NOTE: If no config file is supplied, the default settings are used. \n

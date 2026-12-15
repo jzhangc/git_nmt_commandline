@@ -51,6 +51,9 @@ elif [ "$group_summary" == "na_values" ]; then
 elif [ "$group_summary" == "single_value" ]; then
 	echo -e "${COLOUR_RED}\nERROR: only single value detected in the outcome variable of the annotation file. Program terminated.${NO_COLOUR}\n" >&2
 	exit 1
+elif [ "$group_summary" == "non_numeric_y" ]; then
+	echo -e "${COLOUR_RED}\nERROR: the outcome variable (-y) in the annotation file is not numeric. Regression requires a numeric response (continuous or ordinally encoded). Encode categorical responses numerically, or use the classification pipeline instead. Program terminated.${NO_COLOUR}\n" >&2
+	exit 1
 fi
 mat_dim=`echo "${r_var[@]}" | sed -n "2p"`  # pipe to sed to print the first line (i.e. 1p)
 
@@ -118,12 +121,12 @@ if [ -f "${OUT_DIR}"/OUTPUT/Rplots.pdf ]; then
 fi
 # -- set up variables for output ml data file
 echo -e "\n"
-if [ $KFLAG -eq 1 ]; then
-	dat_ml_file="${OUT_DIR}/OUTPUT/${MAT_FILENAME_WO_EXT}_2D.csv"
-else
-	dat_ml_file="${OUT_DIR}/OUTPUT/${MAT_FILENAME_WO_EXT}_w_prior.csv"
-	# dat_ml_file="${OUT_DIR}/OUTPUT/${MAT_FILENAME_WO_EXT}_ml.csv"
-fi
+# Univariate prior knowledge (flag -u; -k is a deprecated alias) is
+# incorporated INSIDE each nested CV fold (RBioFS univariate.fs) on the raw
+# _2D.csv; CVUNI is set by flag parsing (sys_init_*.sh). The old
+# whole-dataset _w_prior.csv pre-filter used test-set labels to select
+# features (leakage) and is no longer fed to the ML step.
+dat_ml_file="${OUT_DIR}/OUTPUT/${MAT_FILENAME_WO_EXT}_2D.csv"
 # -- file check before next step --
 check_file "$dat_ml_file" "Working data file for ML analysis not found. Program terminated."
 # if ! [ -f "$dat_ml_file" ]; then
@@ -143,14 +146,12 @@ echo -e "\n"
 echo -e "CV-rRF-FS-SVR machine learning (regression)"
 echo -e "=========================================================================="
 echo -en "Univariate prior knowledge incorporation: "
-if [ $KFLAG -eq 1 ]; then
-	echo -e "OFF"
-	echo -e "Processing data file: ${COLOUR_GREEN_L}${MAT_FILENAME_WO_EXT}_2D.csv${NO_COLOUR}"
+if [ $CVUNI == TRUE ]; then
+	echo -e "ON (in-fold, leakage-proof)"
 else
-	echo -e "ON"
-	echo -e "Processing data file: ${COLOUR_GREEN_L}${MAT_FILENAME_WO_EXT}_w_prior.csv${NO_COLOUR}"
-	# echo -e "Processing data file: ${COLOUR_GREEN_L}${MAT_FILENAME_WO_EXT}_ml.csv${NO_COLOUR}"
+	echo -e "OFF"
 fi
+echo -e "Processing data file: ${COLOUR_GREEN_L}${MAT_FILENAME_WO_EXT}_2D.csv${NO_COLOUR}"
 echo -en "Univariate reduction for CV-SVM-rRF-FS: "
 if [ $UFLAG -eq 1 ]; then
 	echo -e "OFF"
@@ -255,7 +256,7 @@ echo -e "=======================================================================
 echo -e "\n"
 echo -e "PLSR machine learning for SVM results evaluation"
 echo -e "=========================================================================="
-echo -e "SVM model file: ${COLOUR_GREEN_L}${MAT_FILENAME_WO_EXT}_final_svm_model.Rdata${NO_COLOUR}"
+echo -e "SVR model file: ${COLOUR_GREEN_L}$(basename "$svm_model_file")${NO_COLOUR}"
 echo -en "Parallel computing: "
 if [ $PSETTING == "FALSE" ]; then
 	echo -e "OFF"
@@ -309,15 +310,15 @@ if [ -f "${OUT_DIR}"/OUTPUT/Rplots.pdf ]; then
 fi
 # -- set up variables for output pls-da model file
 if [ $XFLAG -eq 0 ]; then
-	pls_model_file="${OUT_DIR}/OUTPUT/cv_only_${MAT_FILENAME_WO_EXT}_final_plsda_model.Rdata"
+	pls_model_file="${OUT_DIR}/OUTPUT/cv_only_${MAT_FILENAME_WO_EXT}_final_plsr_model.Rdata"
 else
-	pls_model_file="${OUT_DIR}/OUTPUT/${MAT_FILENAME_WO_EXT}_final_plsda_model.Rdata"
+	pls_model_file="${OUT_DIR}/OUTPUT/${MAT_FILENAME_WO_EXT}_final_plsr_model.Rdata"
 fi
 echo -e "Done!"
 # -- file check before next step --
 check_file "$pls_model_file" "Final PLSR model file not found. Program terminated."
 
-echo -e "Additional PLS-DA analysis results saved to file: ${MAT_FILENAME_WO_EXT}_plsr_results.txt\n\n"
+echo -e "Additional PLSR analysis results saved to file: ${MAT_FILENAME_WO_EXT}_plsr_results.txt\n\n"
 echo -e "$rscript_display" # print the screen display from the R script
 echo -e "=========================================================================="
 

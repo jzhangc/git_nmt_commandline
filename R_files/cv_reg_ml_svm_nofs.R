@@ -104,12 +104,31 @@ if (RANDOM_STATE) {
   set.seed(RANDOM_STATE)
 }
 
+# ------ load leak-free data transformation helpers ------
+# cwd is the repo root before setwd below, so the relative path resolves
+source("R_files/dat_transform.R")
+
 # ------ set the output directory as the working directory ------
 setwd(RES_OUT_DIR) # the folder that all the results will be exports to
 
 # ------ load and processed ML data files ------
 ml_dfm <- read.csv(file = DAT_FILE, stringsAsFactors = FALSE, check.names = FALSE)
 input_n_total_features <- ncol(ml_dfm[, !names(ml_dfm) %in% c("sampleid", "y"), drop = FALSE])
+
+# ------ data transformation (CV-only mode) ------
+# There is no nested CV in nofs mode: the whole-dataset transform below fits the
+# transform on all data, which is the training set of the final model (not a
+# leak for the final artifact). The final CV estimate (group_aware_svm_cv) uses
+# the raw data with a per-fold transform instead. The fitted parameters are
+# stored in dat_transform_param and applied to new data at prediction time.
+tr <- load_dat_process_config(RES_OUT_DIR, MAT_FILE_NO_EXT)
+ml_dfm_raw <- ml_dfm # raw copy kept for the group-aware final CV estimate
+if (isTRUE(tr$minmax) || isTRUE(tr$zscore)) {
+  feat_all <- setdiff(names(ml_dfm), c("sampleid", "y"))
+  res_g <- fit_dat_transform(ml_dfm[, feat_all, drop = FALSE], minmax = tr$minmax, zscore = tr$zscore)
+  ml_dfm[, feat_all] <- res_g$transformed
+  dat_transform_param <- res_g$param
+}
 
 # ------ SVM modelling ------
 final_svr_data <- ml_dfm[, !names(ml_dfm) %in% "sampleid"]
@@ -121,18 +140,30 @@ svm_m <- rbioClass_svm(
   svm.cross.k = SVM_CROSS_K,
   tune.method = SVM_CV_TUNE_METHOD,
   tune.cross.k = SVM_TUNE_CROSS_K, tune.boot.n = SVM_TUNE_BOOT_N,
+  n_cores = CORES,
   verbose = FALSE
 )
 
 # CV modelling
-svm_m_cv <- rbioClass_svm_cv(
-  x = final_svr_data[, -1], y = final_svr_data$y,
-  center.scale = SVM_CV_CENTRE_SCALE, kernel = SVM_CV_KERNEL, cross.k = SVM_CROSS_K, cross.best.model.method = SVM_CV_BEST_MODEL_METHOD,
-  tune.method = SVM_CV_TUNE_METHOD, tune.cross.k = SVM_TUNE_CROSS_K, tune.boot.n = SVM_TUNE_BOOT_N,
+# Leak-free, group-aware CV estimate (see group_aware_svm_cv): outer folds keep
+# sampleid groups intact and the transform is fit on each fold's training rows
+# only, using the RAW data (ml_dfm has been transformed in place above). In
+# regression mode the 'accuracy' fields hold per-fold RMSE.
+sink(file = paste0(MAT_FILE_NO_EXT, "_svm_results.txt"), append = TRUE)
+cat("\n\n------ CV modelling ------\n")
+svm_m_cv <- group_aware_svm_cv(
+  dfm = ml_dfm_raw,
+  k = SVM_CROSS_K, minmax = tr$minmax, zscore = tr$zscore,
+  kernel = SVM_CV_KERNEL,
+  tune.method = SVM_CV_TUNE_METHOD, tune.cross.k = SVM_TUNE_CROSS_K,
+  tune.boot.n = SVM_TUNE_BOOT_N,
   parallelComputing = PSETTING, n_cores = CORES,
   clusterType = CPU_CLUSTER,
   verbose = TRUE
 )
+cat("per-fold CV RMSE:", paste0(sprintf("%.4f", svm_m_cv$accuracy), collapse = " "), "\n")
+cat("final CV RMSE (mean/sd/sem):", sprintf("%.4f", svm_m_cv$tot.accuracy.summary), "\n")
+sink()
 
 # ------ permutation test and plotting ------
 if (SVM_PERM_METHOD != "by_y") {
@@ -175,7 +206,7 @@ write.csv(file = paste0(MAT_FILE_NO_EXT, "_dl.csv"), output_for_dl, row.names = 
 
 svm_training <- ml_dfm
 save(
-  list = c("svm_m", "svm_training", "svm_m_cv"),
+  list = c("svm_m", "svm_training", "svm_m_cv", "dat_transform_param"),
   file = paste0("cv_only_nofs_", MAT_FILE_NO_EXT, "_final_svr_model.Rdata")
 )
 
@@ -204,7 +235,7 @@ cat("SVM modelling with nested cross-validation\n")
 cat("-------------------------------------\n")
 svm_m
 cat("Total internal cross-validation RMSE: ", rbioReg_svm_rmse(object = svm_m), "\n")
-cat("Final SVM model saved to file: ", paste0("cv_only_", MAT_FILE_NO_EXT, "_final_svm_model.Rdata\n"))
+cat("Final SVM model saved to file: ", paste0("cv_only_nofs_", MAT_FILE_NO_EXT, "_final_svr_model.Rdata\n"))
 cat("Data with selected features saved to file: ", paste0(MAT_FILE_NO_EXT, "_dl.csv\n"))
 cat("\n\n")
 cat("SVM permutation test\n")

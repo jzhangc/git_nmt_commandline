@@ -176,7 +176,7 @@ if (UNI_ANALYSIS) {
   } else {
     pcutoff <- UNI_ALPHA
   }
-  sig_pairs_fit <- as.character(fit_dfm[fit_dfm$P.Value < pcutoff, "pair"])
+  sig_pairs_fit <- as.character(fit_dfm[fit_dfm$P.Value <= pcutoff, "pair"])
 
   # -- sig clustering --
   # hcluster

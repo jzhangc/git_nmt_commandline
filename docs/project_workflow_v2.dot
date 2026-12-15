@@ -1,0 +1,112 @@
+digraph NMT_Project_Workflow_v2 {
+  // ---- global layout: hierarchical (dot engine), tuned for print ----
+  rankdir=TB;
+  newrank=true;
+  splines=spline;
+  nodesep=0.45;
+  ranksep=0.55;
+  pad=0.35;
+  fontname="Helvetica";
+  bgcolor="white";
+  node  [fontname="Helvetica", fontsize=11, shape=box, style=filled,
+         color="#607d8b", penwidth=1, margin="0.18,0.10"];
+  edge  [fontname="Helvetica", fontsize=9, color="#455a64", arrowsize=0.7,
+         fontcolor="#37474f"];
+  labelloc="t";
+  label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0">
+           <TR><TD><B><FONT POINT-SIZE="15">NMT ML Pipeline: Leak-Free Data Transformation</FONT></B></TD></TR>
+           <TR><TD><FONT POINT-SIZE="11">fit on TRAIN only &#183; apply to TEST / PRED &#183; never re-fit on unseen data</FONT></TD></TR>
+           <TR><TD><FONT POINT-SIZE="9" COLOR="#78909C">v2, 2026-12-05 &#183; generated from docs/project_workflow_v2.dot</FONT></TD></TR>
+         </TABLE>>;
+  fontsize=13;
+
+  // ================= 1. INPUT PROCESSING (raw, no transform) =================
+  subgraph cluster_input {
+    label=<<B>1 &#183; Input processing (raw)</B>>;
+    labeljust=l; fontname="Helvetica"; fontsize=12; fontcolor="#2e7d32";
+    color="#a5d6a7"; style="rounded,filled"; fillcolor="#f1f8f1";
+
+    input [label=<INPUT PROCESSING (RAW)<BR/>input_dat_process*.R and reg_input_dat_process*.R<BR/><BR/>no min-max / z-score transform here>,
+           fillcolor="#c8e6c9"];
+    raw   [label=<_2D.csv<BR/>(raw features)>, shape=note, fillcolor="#e8f5e9"];
+    cfg   [label=<_data_processing_config.RData<BR/><BR/>MINMAX_NORM &#183; ZSCORE_STAND flags (no parameters)>,
+           shape=note, fillcolor="#fff9c4"];
+
+    input -> raw [label="write raw features"];
+    input -> cfg [label="write flags"];
+  }
+
+  // ================= 2. UNIVARIATE (optional, plots/tables only) =================
+  subgraph cluster_uni {
+    label=<<B>2 &#183; Univariate (optional)</B>>;
+    labeljust=l; fontname="Helvetica"; fontsize=12; fontcolor="#1565c0";
+    color="#90caf9"; style="rounded,filled"; fillcolor="#f0f6fd";
+
+    univ [label=<UNIVARIATE SCREENS<BR/>univariate*.R (config: uni_analysis=TRUE)<BR/><BR/>-&gt; _w_prior.csv + significance plots/tables<BR/>NOT fed to the ML step (since the 2026-11-26 audit)>,
+          fillcolor="#bbdefb"];
+  }
+
+  raw -> univ [label="uni_analysis=TRUE", style=dashed, color="#1565c0",
+               fontcolor="#1565c0", weight=1];
+
+  // ================= 3. TRAINING: ML / CV STAGE =================
+  subgraph cluster_train {
+    label=<<B>3 &#183; Training: ML / CV stage (fit on train, apply to test)</B>>;
+    labeljust=l; fontname="Helvetica"; fontsize=12; fontcolor="#6a1b9a";
+    color="#ce93d8"; style="rounded,filled"; fillcolor="#f9f3fb";
+
+    ml    [label=<ML / CV STAGE<BR/>ml_svm* , reg_ml_svm* , cv_ml_svm*<BR/>(+ _nofs twins)>, fillcolor="#e1bee7"];
+    split [label=<group-aware<BR/>train / test split>, shape=ellipse, fillcolor="#f3e5f5"];
+    tr    [label=<training<BR/>rows>, shape=ellipse, fillcolor="#f3e5f5"];
+    tt    [label=<test<BR/>rows>, shape=ellipse, fillcolor="#f3e5f5"];
+    fit   [label=<fit_dat_transform(training)<BR/><BR/>fit min-max / z-score on TRAIN only>,
+           fillcolor="#ffecb3"];
+    apply [label=<transform: train + apply_dat_transform(test)<BR/><BR/>same fitted params &#8594; leak-free>,
+           fillcolor="#ffecb3"];
+    model [label=<model + dat_transform_param<BR/><BR/>saved into *_final_svm / *_final_svr_model.Rdata>,
+           shape=cylinder, fillcolor="#ffe0b2"];
+    cvnote [label=<CV-only (-x): no external split. Nested CV and final CV<BR/>are group-aware (group_aware_svm_cv; sampleid groups kept intact).<BR/>The final model is trained on all data with a whole-set<BR/>transform; its dat_transform_param is persisted for prediction.>,
+            shape=note, fillcolor="#ffffff", fontsize=9, color="#b0bec5"];
+
+    ml  -> split;
+    split -> tr;
+    split -> tt;
+    tr  -> fit;
+    fit -> apply;
+    tt  -> apply;
+    apply -> model [label="transformed data + fitted params"];
+    ml -> cvnote [style=dashed, color="#90a4ae", constraint=false];
+  }
+
+  raw -> ml [label=<<FONT POINT-SIZE="9">raw _2D.csv (always)<BR/>-u: univariate screening runs INSIDE each nested CV fold<BR/>-k is a deprecated alias of -u</FONT>>, weight=2];
+
+  // ================= 4. PREDICTION: apply, never re-fit =================
+  subgraph cluster_pred {
+    label=<<B>4 &#183; Prediction (apply only)</B>>;
+    labeljust=l; fontname="Helvetica"; fontsize=12; fontcolor="#2e7d32";
+    color="#a5d6a7"; style="rounded,filled"; fillcolor="#f1f8f1";
+
+    newdata [label=<new data<BR/>(.mat / .csv)>, shape=note, fillcolor="#e8f5e9"];
+    loadm   [label=<load model RData<BR/>(provides dat_transform_param)>, shape=ellipse, fillcolor="#fff9c4"];
+    applyp  [label=<apply_dat_transform(newdata, param)<BR/><BR/>APPLY only &#8594; NO re-fit (columns matched by name)>,
+             fillcolor="#ffecb3"];
+    pred    [label=<pred_classif.R<BR/><BR/>-&gt; predictions>, fillcolor="#c8e6c9"];
+
+    loadm   -> applyp [label="dat_transform_param"];
+    newdata -> applyp;
+    applyp  -> pred;
+  }
+
+  model -> loadm [label="load(MODEL_FILE)"];
+
+  // ================= reference row: shared helper + status =================
+  helper [label=<R_files/dat_transform.R<BR/><BR/>fit_dat_transform &#183; apply_dat_transform &#183; transform_train_test<BR/>load_dat_process_config &#183; group_aware_svm_cv<BR/><BR/>sourced by every ML / CV / prediction script>,
+          shape=box3d, fillcolor="#eceff1", style="filled,dashed", color="#90a4ae"];
+
+  statusnote [label=<Status (2026-12-05): the classification path is fully<BR/>leakage-proof and group-aware; the D1 pcutoff boundary bug<BR/>is resolved (RBioFS 0.8.3-20261202, mirrored in univariate*.R).<BR/>Residual: the regression nested CV is still row-level<BR/>(group-awareness pending).>,
+              shape=note, fillcolor="#ffffff", fontsize=9, color="#b0bec5"];
+
+  // rank the reference row below the prediction stage without drawing flow edges
+  pred -> helper [style=invis, weight=5];
+  { rank=same; helper; statusnote; }
+}
