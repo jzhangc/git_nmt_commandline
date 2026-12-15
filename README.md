@@ -16,6 +16,9 @@ Please cite the following if you are to use this application:
       - Prediction module updates
         - Prediction module for regression model added
 
+      - SVM module updates
+        - Proposed fix (pending approval): make the PLS-DA/PLSR validation step honor the minmax_norm config knob, currently silently ignored (the default minmax_norm=TRUE never reaches the PLS step). Phase B (RBioFS, additive): per-segment min-max inside the validation CV, replacing the designed minmax + CV/LOO error guard. Phase C (this repo, user-visible): wire the _data_processing_config.RData flags into the four PLS validation scripts; validation metrics (ncomp selection, permutation p-values, AUC inputs) will change for every default run, so it needs an explicit go-ahead. Plan: docs/sessions/session-20261214-pls_minmax_cv_comment_assessment_and_phase_b_plan.md
+
     - 0.5.x-20261213
       - SVM module updates
         - RBioFS dependency: the rbioReg_plsr_perm() verbose-branch bug is fixed in RBioFS 0.8.4-20261213: the verbose progress message (verbose defaults to TRUE) referenced an unbound perm.method name, so any default call of the exported function errored with "object 'perm.method' not found" before running a single permutation; the fix binds perm.method <- "by_y" locally (the function implements label permutation only) and clears the corresponding R CMD check NOTE
