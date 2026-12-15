@@ -163,10 +163,22 @@ Context: I changed "waterbox" to "ICEBOX" in the README.md version history secti
 
 add to AGENTS.md, README.md does not track updates to AGENTS.md as well
 
-**version bump: 0.5.x-20261214** 
+**version bump: 0.5.x-20261214**  
 
 Update the version number in zzz to 0.5.x-20261214. Update README.md to reflect updates up to the current state, IF NEEDED, and following the existing format and conventions. Finally, commit and push to the nightly branch.
 
-**version bump: 0.5.x-20261214 and ICEBOX**
+**version bump: 0.5.x-20261214 and ICEBOX**  
 
 Add the proposed fix to the ICEBOX section of the README.md, as an item with brief description: docs/sessions/session-20261214-pls_minmax_cv_comment_assessment_and_phase_b_plan.md. Finally, commit and push to the nightly branch.
+
+**aggregate items for 0.5.4 under beta:**
+
+Now we are read to merge the nightly changes to the beta branch. The action items are as following:
+(1) Aggregate all the changes under `0.5.x-YYYYMMDD` version blocks into a single `0.5.2` version number for the README.md under the beta branch. NOTE: please keep the `0.5.x-YYYYMMDD` style README.md for the nightly branch
+(2) Order the items under the new `0.5.2` following the existing convention, e.g. bug fix entries are at the bottom
+(3) Beta branch README.md should not include the `ICEBOX` block, i.e. `ICEBOX` is ignored for merging
+(3) Bump the beta branch version to `0.5.2`
+(4) commit, merge and push to beta branch
+
+Make plan to execute the above  
+
