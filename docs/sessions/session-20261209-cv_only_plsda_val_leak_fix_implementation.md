@@ -133,3 +133,10 @@ protocol consistency at unit level and the signal canary confirms p < 0.05).
   (`centerX$scale` exists; refit on raw `inputX` reproduces the old full
   fit), per the plan's compatibility note. Not exercised against a real
   pre-fix RData in this session beyond the V4 old-build runs.
+  - (2026-12-13) Assessed against all four real pre-fix RData files
+    (`session-20261213-prefix_rdata_perm_compat_assessment.md`): field-level
+    compatibility holds, but the exercise surfaced two defects (silent
+    protocol-mixed p-values; perm refits omitting `method`). Both fixed in
+    RBioFS (legacy-object `warning()` guard + `method = object$method`
+    pass-through in both perm functions; see
+    `git_RBioFS/docs/sessions/session-20261213-perm_legacy_guard_and_method_passthrough.md`).

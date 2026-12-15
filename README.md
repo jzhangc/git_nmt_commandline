@@ -20,6 +20,11 @@ Please cite the following if you are to use this application:
       - SVM module updates
         - RBioFS dependency: the rbioReg_plsr_perm() verbose-branch bug is fixed in RBioFS 0.8.4-20261213: the verbose progress message (verbose defaults to TRUE) referenced an unbound perm.method name, so any default call of the exported function errored with "object 'perm.method' not found" before running a single permutation; the fix binds perm.method <- "by_y" locally (the function implements label permutation only) and clears the corresponding R CMD check NOTE
         - No code or behavior change in this repo: both regression PLSR-validation callers (reg_plsr_val_svm.R, cv_reg_plsr_val_svm.R) pass verbose = FALSE and are unaffected; end-to-end canary RG1 re-verified after the fix (exit 0, honest group-aware final-CV RMSE 1.1603)
+        - RBioFS dependency: pre-fix RData perm compatibility fixed in RBioFS 0.8.4-20261214: the PLS-DA/PLSR permutation tests now warn when run against a pre-fix saved model (its stored whole-dataset-leaky validation statistic would otherwise be compared against an honest per-segment perm null, giving silently uninterpretable mixed-protocol p-values), and the perm refits now pass the stored method (oscorespls for repo-saved models) instead of silently using the package default simpls
+        - No code or behavior change in this repo for the above: the four PLS validation callers need no change, and freshly saved (post-fix) models are unaffected (no warning; identical refit method)
+
+      - Other
+        - docs/dev_prompts.md extended with the 20261213 prefix-RData compat assessment/verification, the 20261214 assessment of the 20261210 min-max-inside-CV comment, and the 20261213/20261214 version-bump prompts
 
     - 0.5.x-20261212
       - Other

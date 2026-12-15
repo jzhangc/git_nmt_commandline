@@ -103,6 +103,19 @@ Assess the "rbioReg_plsr_perm verbose-branch perm.method bug remains (pre-existi
 
 Verify the fix plan (i.e. detailed instruction, or prompt), found here: docs/sessions/session-20261213-rbioReg_plsr_perm_verbose_bug_assessment_and_fix_plan.md. If all good, implement the fix. Test the implementation thoroughly. Use sub-agents to delegate and offset context piling, if needed. When done, export a session summary to /docs.
 
+**misc fixes from session 20261209:reassess and sanity check:**  
+
+Assess the "Pre-fix saved model RData: new perm code is consistent with old objects (centerX$scale exists; refit on raw inputX reproduces the old full fit), per the plan's compatibility note. Not exercised against a real pre-fix RData in this session beyond the V4 old-build runs." comment from here: docs/sessions/session-20261209-cv_only_plsda_val_leak_fix_implementation.md, to see if it still needs to be fixed. Come up with a plan if so. The Session summary should include a detailed instruction (i.e. prompt) to implement the fix.
+
+Verify the fix plan (i.e. detailed instruction, or prompt), found here:docs/sessions/session-20261213-prefix_rdata_perm_compat_assessment.md. If all good, implement the fix. Test the implementation thoroughly. Use sub-agents to delegate and offset context piling, if needed. When done, export a session summary to /docs.
+
+**misc fixes from session 20261210:min-max inside the validation CV:DECIDED TO FIX IN THE FUTURE but PLAN designed:this is to make PLS CV leak proof:**
+
+Assess the "Phase B (min-max inside the validation CV via a manual per-segment mvrCv replica) remains optional/future; minmax = TRUE + CV/LOO is a designed error meanwhile." comment from here: docs/sessions/session-20261210-pls_zscore_minmax_migration_implementation.md, to see if it still needs to be fixed. Come up with a plan if so. The Session summary should include a detailed instruction (i.e. prompt) to implement the fix.
+
+
+
+
 ## flowchart updates
 
 **update the flowchart:**
@@ -147,3 +160,9 @@ Update the version number in zzz to 0.5.x-20261212. Update README.md to reflect 
 Update the version number in zzz to 0.5.x-20261213. Implement the following README.md convention: updates to session summaries/files should not be tracked in the main README.md. Update README.md to reflect updates up to the current state, following the existing format. Finally, commit and push to the nightly branch.
 
 Context: I changed "waterbox" to "ICEBOX" in the README.md version history section. Update README.md convention: ICEBOX is a placeholder for future updates that are not yet ready for release. It indicates that the changes are still in development and may not be stable or fully tested. ICEBOX only exists in the nightly branch and in it, always is placed at the top of the version history section. It is not a release version and should not be used in production. additionally, for the convention updates above, scan the whole README.md and remove all the updates to session summaries/files from the main README.md - caution: do not remove the actual session summary files from the docs/sessions/ folder, only remove the updates to session summaries/files from the main README.md. Update AGENTS.md to reflect these conventions. Finally, commit and push to the nightly branch.
+
+add to AGENTS.md, README.md does not track updates to AGENTS.md as well
+
+**version bump: 0.5.x-20261214** 
+
+Update the version number in zzz to 0.5.x-20261214. Update README.md to reflect updates up to the current state, IF NEEDED, and following the existing format and conventions. Finally, commit and push to the nightly branch.
