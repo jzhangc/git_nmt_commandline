@@ -91,7 +91,7 @@
 - The version history section of `README.md` starts with an `ICEBOX` entry: a placeholder for future updates not yet ready for release, indicating changes still in development and possibly not stable or fully tested.
 - `ICEBOX` exists only on the `nightly` branch and is always the topmost entry in the version history section.
 - `ICEBOX` is not a release version and must not be used in production.
-- Version-bump entries are dated `0.5.x-YYYYMMDD` and follow the existing format (module-update categories with bullet items); they record substantive changes only, per the session-notes convention above.
+- Version-bump entries are dated `A.A.A-YYYYMMDD`, where `A.A.A` is the current version (e.g. `0.5.3-20261215`), and follow the existing format (module-update categories with bullet items); they record substantive changes only, per the session-notes convention above.
 - README convention: updates to `AGENTS.md` are also NOT tracked in the main `README.md` version history.
 
 ## Development

@@ -20,7 +20,7 @@ Please cite the following if you are to use this application:
         - Make the PLS-DA/PLSR validation step honor the minmax_norm config knob, currently silently ignored (the default minmax_norm=TRUE never reaches the PLS step). 
           - Phase B: RBioFS also needs to be updated for this: per-segment min-max inside the validation CV, replacing the designed minmax + CV/LOO error guard. Phase C (this repo, user-visible): wire the _data_processing_config.RData flags into the four PLS validation scripts; validation metrics (ncomp selection, permutation p-values, AUC inputs) will change for every default run, so it needs an explicit go-ahead.
 
-    - 0.5.x-20261213
+    - 0.5.2-20261213
       - SVM module updates
         - RBioFS dependency: the rbioReg_plsr_perm() verbose-branch bug is fixed in RBioFS 0.8.4-20261213: the verbose progress message (verbose defaults to TRUE) referenced an unbound perm.method name, so any default call of the exported function errored with "object 'perm.method' not found" before running a single permutation; the fix binds perm.method <- "by_y" locally (the function implements label permutation only) and clears the corresponding R CMD check NOTE
         - No code or behavior change in this repo: both regression PLSR-validation callers (reg_plsr_val_svm.R, cv_reg_plsr_val_svm.R) pass verbose = FALSE and are unaffected; end-to-end canary RG1 re-verified after the fix (exit 0, honest group-aware final-CV RMSE 1.1603)
@@ -30,13 +30,13 @@ Please cite the following if you are to use this application:
       - Other
         - docs/dev_prompts.md extended with the 20261213 prefix-RData compat assessment/verification, the 20261214 assessment of the 20261210 min-max-inside-CV comment, and the 20261213/20261214 version-bump prompts
 
-    - 0.5.x-20261212
+    - 0.5.2-20261212
       - Other
         - Cosmetic fix: the regression PLSR-validation banner (train_reg.sh, connectivity_ml_reg.sh) and the "Final SVM model saved to file" lines in the four regression R scripts now print the actual saved SVR model filename (correct _final_svr_model.Rdata suffix and cv_only_/nofs_ prefixes) instead of hardcoded _final_svm_model.Rdata names; display-only, no analysis behavior changed. This closes the label-mismatch residual recorded in docs/sessions/session-20261206-numeric_y_validation_and_plsr_filename_fix.md
         - Cosmetic fix (classification, same defect class): the PLS-DA-validation banner (train_class.sh, connectivity_ml.sh) now prints the actual saved SVM model filename via $svm_model_file instead of a hardcoded bare _final_svm_model.Rdata name (previously ignored the cv_only_/nofs_ prefixes in -x/-l modes), and the "Final SVM model saved to file" lines in cv_ml_svm_nofs.R and ml_svm_nofs.R now match their save() filenames (cv_only_nofs_/nofs_ prefixes); display-only, no analysis behavior changed
         - docs/dev_prompts.md extended with the 20261212 assessment/verification and version-bump prompts
 
-    - 0.5.x-20261210
+    - 0.5.2-20261210
       - SVM module updates
         - A bug fixed for the connectivity regression pipeline (connectivity_ml_reg.sh): the flag-parsing getopts string in scripts/sys_init_reg_conn.sh was missing "l" and "x", so every -l (nofs) and -x (cv-only) invocation terminated with "ERROR: Invalid option" before any analysis ran; the string now matches the sibling initialisers (kuxl...)
         - e1071mc dependency: group-aware regression fold assignment now requires e1071mc >= 1.7-19, which fixes an empty-fold bug in .svm_mc_group_folds_greedy() (with signed group means the greedy pass could leave folds unassigned; tune() then fit a 0-row training set and e1071::predict.svm() failed with "Model is empty!"). Found via the new regression-connectivity canary; the fix is inert for all previously working fold assignments (bit-identical)
@@ -45,12 +45,12 @@ Please cite the following if you are to use this application:
         - Regression connectivity canary added, closing the conn-regression leakage-canary coverage gap: make_canaries_conn.R gains canary_conn_reg_group.mat (40 subjects x 4 slices, continuous subject-level outcome = subject effect sd 1 + within-slice noise sd 0.25, 16-bit subject fingerprint on edges 1:16) with a parallel annotation (annot_conn_reg.csv), and the new runner run_canaries_conn_reg.sh drives connectivity_ml_reg.sh with RG1R (cv-only -l), RG2R (cv-only -u) and RG3R (regular) entries; verified honest final-CV RMSE 0.93-1.04 (theoretical ~1.03) vs ~0.25 for a row-level leaking fold assignment
         - Stale pre-change -k/_w_prior.csv wording cleaned up in the local scratch data/test_util.sh and the generated data/docs/*.html workflow docs (untracked local files)
 
-    - 0.5.x-20261209
+    - 0.5.2-20261209
       - SVM module updates
         - Behavior note: validation RMSEP/adjCV values and therefore occasionally the selected ncomp (plsda_m_optim) change by design (honest per-segment transform); final model coefficients, score/VIP plots and AUC values are unchanged (verified old-vs-new: coefficients equal within 1e-12; absolute predict() values gain the one-hot column-mean intercept, a constant per-class shift that leaves ranks/AUC untouched)
         - The CV-only PLS-DA/PLSR validation leak (residual R1, carried since the 2026-11-28 audit) is fixed via RBioFS 0.8.5-20261209: the validation CV (RMSEP curve for ncomp selection and the permutation-test statistic) now uses per-segment center+scale fit on each segment's training rows only, instead of the whole-dataset z-score used as-is; cv_plsda_val_svm.R / cv_reg_plsr_val_svm.R no longer pre-z-score and pass the raw svm_m$inputX to the package, while the whole-dataset transform still applies to the final model fit (all data = its training set)
 
-    - 0.5.x-20261207
+    - 0.5.2-20261207
       - SVM module updates
         - The regression SVM pipelines (train_reg.sh, connectivity_ml_reg.sh) are now leakage-proof and group-aware end-to-end, mirroring the 2026-11-28 classification audit: nested CV runs rbioClass_svm_ncv_fs_v3 with group-aware outer folds (sample-ID level) in both regular and cv-only modes; the final-CV estimate (svm_m_cv) is computed by group_aware_svm_cv on raw data with the transform fit on each fold's training rows only; in cv-only mode the whole-dataset transform moved from before the nested CV (a leak into the nested-CV estimate) to right before the final-model fit, so dat_transform_param semantics (cv-only = whole-set fit, regular = training-only fit) and prediction artifacts are unchanged
         - Behavior note: regression CV estimates are now honest; for repeated-sampleID data they were previously inflated (rows of the same subject on both sides of a fold). svm_m_cv in regression mode keeps its field names but the accuracy fields now hold per-fold RMSE, with new fields model.type = "regression" and metric = "rmse"; no in-repo consumer reads them and prediction is unaffected
@@ -61,14 +61,14 @@ Please cite the following if you are to use this application:
       - Other
         - The regression group-leak canary (canary_reg_group.csv, 40 subjects x 4 rows, continuous subject-level outcome + 16-bit subject fingerprint) added to data/leakage_canary/; run_canaries.sh gains RG1-RG3 entries (cv-only -l, cv-only -u, regular) driving train_reg.sh with an RMSE summary. Verified: honest group-aware final-CV RMSE 1.11-1.20 on the canary (theoretical level ~1.03) vs 0.74 mean for the old row-level path (folds down to 0.40); real-data smoke (ordinal-encoded effort response) green in both modes
 
-    - 0.5.x-20261206
+    - 0.5.2-20261206
       - SVM module updates
         - A pre-existing bug fixed in the connectivity regression pipeline (connectivity_ml_reg.sh): after a full run, the final PLSR validation check looked for *_final_plsda_model.Rdata (classification-era naming) while the PLSR step saves *_final_plsr_model.Rdata, so every conn-regression run terminated with "Final PLSR model file not found" after the whole ML pipeline had completed; the check and the results display now use the PLSR naming (matching train_reg.sh)
 
       - Other
         - dev prompt file renamed docs/dev_rompts.md -> docs/dev_prompts.md (typo fix) and extended with the numeric-y validation and version bump prompts
 
-    - 0.5.x-20261205
+    - 0.5.2-20261205
       - SVM module updates
         - The leakage canary suite is extended with U2 (group canary with -u, the D1 case): post-fix contract is exit 0 with an honest nested-CV AUC (never ~1.0) and a saved model file
         - Phase 3 verification matrix executed with all runs green: full conn canary suite (G1, T1, T2, U1, U2), 2D classification canary, and the regression pipeline pass end-to-end; RBioFS package tests pass (170 PASS / 0 FAIL). D1 is resolved end-to-end
@@ -78,7 +78,7 @@ Please cite the following if you are to use this application:
       - Figure updates
         - New workflow diagram v2 (docs/project_workflow_v2.png, .svg, .dot): publication-ready cluster-organized layout reflecting the current pipeline state (-u as the primary option with -k deprecated, group-aware CV via group_aware_svm_cv, D1 status); the README now displays the v2 diagram
 
-    - 0.5.x-20261201
+    - 0.5.2-20261201
       - SVM module updates
         - The connectivity (3D .mat) classification pipeline audited and verified leakage-proof and group-aware end-to-end: raw 2D data + flag-only config from input processing, data transformation fit on the training rows only (regular mode) or on each fold's training rows (cv-only mode), group-aware nested CV and group-aware final-CV estimate
         - The connectivity -k leak (whole-dataset _w_prior.csv pre-filter fed to the ML step with in-fold screening off) fixed: the ML step now always runs on the raw 2D data with in-fold univariate screening, matching the 2D classification modules
@@ -86,7 +86,7 @@ Please cite the following if you are to use this application:
       - Other
         - Connectivity leakage canary suite added under data/leakage_canary/: deterministic 3D .mat canaries (subject-fingerprint group leak, transform fit, univariate -k), generator (make_canaries_conn.R) and one-command runner (run_canaries_conn.sh); the transform-fit verifier (verify_transform_fit.R) works unchanged for the .mat pipeline
 
-    - 0.5.x-20261130
+    - 0.5.2-20261130
       - SVM module updates
         - The -k flag is deprecated: it is now an alias of -u (kept for backward compatibility only) and prints a WARNING at runtime. It is deprecated because, after the 2026-11-26/30 leakage audits, -k behaves exactly like -u, leaving a redundant flag
         - The regression modules (train_reg.sh, connectivity_ml_reg.sh) now treat -k identically to -u: univariate screening runs inside each nested CV fold on the raw 2D data; the old whole-dataset _w_prior.csv pre-filter (which leaked test-set labels into feature selection) is no longer fed to the ML step, matching the classification modules
@@ -96,7 +96,7 @@ Please cite the following if you are to use this application:
       - Other
         - Help text updated in all modules: -k documented as deprecated, -u as the primary option
 
-    - 0.5.x-20261129
+    - 0.5.2-20261129
       - SVM module updates
         - cv-only modules: nested cross-validation now runs on raw data with group-aware outer folds (sample-ID level) and the data transformation is fit on each fold's training rows only (rbioClass_svm_ncv_fs_v3), preventing info leakage
         - Final-CV estimate (svm_m_cv) now computed by a new group-aware CV helper (group_aware_svm_cv in dat_transform.R): outer folds keep sample-ID groups intact and the data transformation is fit on each fold's training rows only
@@ -107,22 +107,22 @@ Please cite the following if you are to use this application:
       - Other
         - Leakage canary test suite added under data/leakage_canary/: deterministic canary datasets, transform-fit verifier, and a one-command runner (run_canaries.sh)
 
-    - 0.5.x-20261017
+    - 0.5.2-20261017
       - Data processing modules updates
         - Data transformation step separated for univariate analysis and ml analysis to prevent info leakage
       - Figure updates
         - Updated project_workflow figure to reflect the data transformation step separation
 
-    - 0.5.x-20261015
+    - 0.5.2-20261015
       - SVM module updates
         - A bug fixed for cv_ml_svm_nofs.R where SHAP would fail due to input data objective mismatch: svm_training -> final_svm_data
 
-    - 0.5.x-20260831 - 0.5.x-20260904
+    - 0.5.2-20260831 - 0.5.2-20260904
       - SVM module updates
         - A bug fixed` for svm_ml.R and cv_svm_ml.R where the scripts will fail when ROC-AUC produces an error
         - A bug fixed for svm_ml.R and cv_svm_ml.R where error iterations are not removed when ROC-AUC produces an error, which would like to incorrect calculation on mean(auc) and sd(auc)
 
-    - 0.5.x-20260804 - 0.5.x-20260825
+    - 0.5.2-20260804 - 0.5.2-20260825
       - General updates
         - SVM R moduels updated with refined multi-core support with updated RBioFS and e1071mc dependencies
         - A bug fixed for warning handling where script stops executing when warning(s) generated

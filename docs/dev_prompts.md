@@ -113,7 +113,14 @@ Verify the fix plan (i.e. detailed instruction, or prompt), found here:docs/sess
 
 Assess the "Phase B (min-max inside the validation CV via a manual per-segment mvrCv replica) remains optional/future; minmax = TRUE + CV/LOO is a designed error meanwhile." comment from here: docs/sessions/session-20261210-pls_zscore_minmax_migration_implementation.md, to see if it still needs to be fixed. Come up with a plan if so. The Session summary should include a detailed instruction (i.e. prompt) to implement the fix.
 
+**misc README.md and version conventions for AGENTS.md:**  
 
+For this item in AGENTS.md:
+Version-bump entries are dated `0.5.2-YYYYMMDD` and follow the existing format (module-update categories with bullet items); they record substantive changes only, per the session-notes convention above.
+
+I think it is better to generalize version number convention. `A.A.A-YYYYMMDD` to represent main version `A.A.A` block and nightly dated version block `-YYYYMMDD`. 
+
+Please update
 
 
 ## flowchart updates
@@ -183,6 +190,10 @@ Make plan to execute the above
 
 On the nightly branch, assess the "- The `roc_auc_inter` port assumes `rbioClass_svm_roc_auc_inter()` exists in the installed RBioFS and that its argument names match the ones used (they came from beta's working code, so this held on the machine where beta ran)." claim, according to here: docs/sessions/session-20261215-nightly_to_beta_052_merge_and_roc_auc_inter_porting.md. Explore if anything needs to be fixed on the nightly branch. Once done, export a session summary. 
 
-**aggregate items for 0.5.3 under beta:**
+**nightly version updates:**  
 
-Update the version number in zzz to 0.5.3-20261215. Update README.md to reflect updates up to the current state, if needed, following the existing format. Finally, commit and push to the nightly branch.
+Change the `0.5.x-YYYYMMDD` block names to `0.5.2-YYYYMMDD`, as these items now belong to `0.5.2`.
+
+**starting 0.5.3-YYYYMMDD for nightly:**
+
+Update the version number in zzz to 0.5.3-20261215. We are starting items under `0.5.3` and for nightly, the formatting is `0.5.3-YYYYMMDD`
