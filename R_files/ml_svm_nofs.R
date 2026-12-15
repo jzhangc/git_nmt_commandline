@@ -349,11 +349,11 @@ rbioClass_svm_roc_auc(
 )
 rbioClass_svm_roc_auc_inter(
   object = svm_m, fileprefix = "svm_m_training",
-  plot.smooth = SVM_ROC_SMOOTH,
-  plot.legendSize = SVM_ROC_LEGEND_SIZE, plot.SymbolSize = SVM_ROC_SYMBOL_SIZE,
-  plot.xLabelSize = SVM_ROC_X_LABEL_SIZE, plot.xTickLblSize = SVM_ROC_X_TICK_LABEL_SIZE,
-  plot.yLabelSize = SVM_ROC_Y_LABEL_SIZE, plot.yTickLblSize = SVM_ROC_Y_TICK_LABEL_SIZE,
-  plot.Width = SVM_ROC_WIDTH, plot.Height = SVM_ROC_HEIGHT,
+  plot.smooth = CONFIG_LIST$SVM_ROC_SMOOTH,
+  plot.legendSize = CONFIG_LIST$SVM_ROC_LEGEND_SIZE, plot.SymbolSize = CONFIG_LIST$SVM_ROC_SYMBOL_SIZE,
+  plot.xLabelSize = CONFIG_LIST$SVM_ROC_X_LABEL_SIZE, plot.xTickLblSize = CONFIG_LIST$SVM_ROC_X_TICK_LABEL_SIZE,
+  plot.yLabelSize = CONFIG_LIST$SVM_ROC_Y_LABEL_SIZE, plot.yTickLblSize = CONFIG_LIST$SVM_ROC_Y_TICK_LABEL_SIZE,
+  plot.Width = CONFIG_LIST$SVM_ROC_WIDTH, plot.Height = CONFIG_LIST$SVM_ROC_HEIGHT,
   verbose = FALSE
 )
 cat("\n-- On holdout test data --\n")
@@ -374,12 +374,12 @@ rbioClass_svm_roc_auc(
 rbioClass_svm_roc_auc_inter(
   object = svm_m, fileprefix = "svm_m_test",
   newdata = svm_test[, -1], newdata.label = factor(svm_test$y, levels = unique(svm_test$y)),
-  center.scale.newdata = SVM_CV_CENTRE_SCALE,
-  plot.smooth = SVM_ROC_SMOOTH,
-  plot.legendSize = SVM_ROC_LEGEND_SIZE, plot.SymbolSize = SVM_ROC_SYMBOL_SIZE,
-  plot.xLabelSize = SVM_ROC_X_LABEL_SIZE, plot.xTickLblSize = SVM_ROC_X_TICK_LABEL_SIZE,
-  plot.yLabelSize = SVM_ROC_Y_LABEL_SIZE, plot.yTickLblSize = SVM_ROC_Y_TICK_LABEL_SIZE,
-  plot.Width = SVM_ROC_WIDTH, plot.Height = SVM_ROC_HEIGHT,
+  center.scale.newdata = CONFIG_LIST$SVM_CV_CENTRE_SCALE,
+  plot.smooth = CONFIG_LIST$SVM_ROC_SMOOTH,
+  plot.legendSize = CONFIG_LIST$SVM_ROC_LEGEND_SIZE, plot.SymbolSize = CONFIG_LIST$SVM_ROC_SYMBOL_SIZE,
+  plot.xLabelSize = CONFIG_LIST$SVM_ROC_X_LABEL_SIZE, plot.xTickLblSize = CONFIG_LIST$SVM_ROC_X_TICK_LABEL_SIZE,
+  plot.yLabelSize = CONFIG_LIST$SVM_ROC_Y_LABEL_SIZE, plot.yTickLblSize = CONFIG_LIST$SVM_ROC_Y_TICK_LABEL_SIZE,
+  plot.Width = CONFIG_LIST$SVM_ROC_WIDTH, plot.Height = CONFIG_LIST$SVM_ROC_HEIGHT,
   verbose = FALSE
 )
 sink()
