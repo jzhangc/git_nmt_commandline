@@ -171,7 +171,7 @@ Update the version number in zzz to 0.5.x-20261214. Update README.md to reflect 
 
 Add the proposed fix to the ICEBOX section of the README.md, as an item with brief description: docs/sessions/session-20261214-pls_minmax_cv_comment_assessment_and_phase_b_plan.md. Finally, commit and push to the nightly branch.
 
-**aggregate items for 0.5.4 under beta:**
+**aggregate items for 0.5.2 under beta:**
 
 Now we are read to merge the nightly changes to the beta branch. The action items are as following:
 (1) Aggregate all the changes under `0.5.x-YYYYMMDD` version blocks into a single `0.5.2` version number for the README.md under the beta branch. NOTE: please keep the `0.5.x-YYYYMMDD` style README.md for the nightly branch
@@ -179,6 +179,10 @@ Now we are read to merge the nightly changes to the beta branch. The action item
 (3) Beta branch README.md should not include the `ICEBOX` block, i.e. `ICEBOX` is ignored for merging
 (3) Bump the beta branch version to `0.5.2`
 (4) commit, merge and push to beta branch
-
 Make plan to execute the above  
 
+On the nightly branch, assess the "- The `roc_auc_inter` port assumes `rbioClass_svm_roc_auc_inter()` exists in the installed RBioFS and that its argument names match the ones used (they came from beta's working code, so this held on the machine where beta ran)." claim, according to here: docs/sessions/session-20261215-nightly_to_beta_052_merge_and_roc_auc_inter_porting.md. Explore if anything needs to be fixed on the nightly branch. Once done, export a session summary. 
+
+**aggregate items for 0.5.3 under beta:**
+
+Update the version number in zzz to 0.5.3-20261215. Update README.md to reflect updates up to the current state, if needed, following the existing format. Finally, commit and push to the nightly branch.
