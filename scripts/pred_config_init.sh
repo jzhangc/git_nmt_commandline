@@ -15,7 +15,7 @@ if [ $CONF_CHECK -eq 0 ]; then  # variables read from the configeration file
   ## below: to check the completeness of the file: the variables will only load if all the variables are present
   # -z tests if the variable has zero length. returns True if zero.
   # v1, v2, etc are placeholders for now
-  if [[ -z $cpu_cluster \ 
+  if [[ -z $cpu_cluster \
   || -z $newdata_centre_scale || -z $probability_method \
 	|| -z $pie_width || -z $pie_height ]]; then
     echo -e "${COLOUR_YELLOW}WARNING: Config file detected. But one or more vairables missing.${NO_COLOUR}"

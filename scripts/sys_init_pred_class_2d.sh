@@ -132,8 +132,10 @@ else
 				# fi
 				OUT_DIR=$(path_resolve $OPTARG)
 				if ! [ -d "$OUT_DIR" ]; then
-					echo -e "${COLOUR_YELLOW}\nWARNING: -o output direcotry not found. use the current directory instead.${NO_COLOUR}\n" >&1
-					OUT_DIR=.
+					# S-L10 slice (Phase 1 fix plan §3.2 Option A): create the missing
+					# output directory instead of silently falling back to "."
+					echo -e "${COLOUR_YELLOW}\nNOTE: -o output directory not found. Creating it.${NO_COLOUR}\n" >&2
+					mkdir -p "$OUT_DIR"
 				else
 					OFLAG=0
 				fi

@@ -29,6 +29,11 @@ echo -e "\n"
 echo -en "Copnstructing output file folder structure..."
 [ -d "${OUT_DIR}"/LOG ] || mkdir "${OUT_DIR}"/LOG
 [ -d "${OUT_DIR}"/OUTPUT ] || mkdir "${OUT_DIR}"/OUTPUT
+# prediction pipelines redirect into PREDICTION_LOG/ and pass PREDICTION/ to R (S-C1 fix)
+if [ "${APP_NAME:-}" = "predict_class.sh" ] || [ "${APP_NAME:-}" = "connectivity_predict.sh" ]; then
+  [ -d "${OUT_DIR}"/PREDICTION ] || mkdir "${OUT_DIR}"/PREDICTION
+  [ -d "${OUT_DIR}"/PREDICTION_LOG ] || mkdir "${OUT_DIR}"/PREDICTION_LOG
+fi
 # [ -d "${OUT_DIR}"/OUTPUT/RESULTS_FILES ] || mkdir "${OUT_DIR}"/OUTPUT/RESULTS_FILES
 # [ -d "${OUT_DIR}"/OUTPUT/FIGURES ] || mkdir "${OUT_DIR}"/OUTPUT/FIGURES
 echo -e "Done!"

@@ -6,6 +6,7 @@
 
 # ------ variables ------
 # load utils and zzz config file
+APP_NAME="connectivity_predict.sh"
 source ./src/utils
 source ./zzz
 source ./src/global_var
