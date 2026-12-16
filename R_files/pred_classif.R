@@ -51,6 +51,13 @@ load(MODEL_FILE)
 # ------ load data file ------
 raw_sample_dfm <- read.csv(file = DAT_FILE, stringsAsFactors = FALSE, check.names = FALSE)
 
+if (!exists("svm_rf_selected_features")) {
+  # legacy nofs models (pre-2026-12-15) do not persist the feature list;
+  # nofs models use all features, so fall back to every non-id column.
+  warning("svm_rf_selected_features not found in model; falling back to all input features (legacy model).", call. = FALSE)
+  svm_rf_selected_features <- names(raw_sample_dfm)[names(raw_sample_dfm) != "sampleid"]
+}
+
 # ------ subset features according to model ----
 if (!all(svm_rf_selected_features %in% names(raw_sample_dfm)[-1])){
   cat("feature_error")

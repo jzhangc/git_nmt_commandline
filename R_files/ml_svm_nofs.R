@@ -131,6 +131,9 @@ setwd(RES_OUT_DIR) # the folder that all the results will be exports to
 ml_dfm <- read.csv(file = DAT_FILE, stringsAsFactors = FALSE, check.names = FALSE)
 ml_dfm$y <- factor(ml_dfm$y, levels = unique(ml_dfm$y))
 input_n_total_features <- ncol(ml_dfm[, !names(ml_dfm) %in% c("sampleid", "y"), drop = FALSE])
+# nofs mode trains on all features; persist the explicit feature list so the
+# prediction side can subset new data by model (R-C1 fix, Phase 1 batch 1b)
+svm_rf_selected_features <- names(ml_dfm[, !names(ml_dfm) %in% c("sampleid", "y"), drop = FALSE])
 
 # detect non-unique sample IDs
 has_repeated_sampleid <- length(unique(ml_dfm$sampleid)) < nrow(ml_dfm)
@@ -410,7 +413,7 @@ test_summary <- foreach(i = 1:length(levels(test_y)), .combine = "c") %do%
 write.csv(file = "ml_training.csv", training, row.names = FALSE)
 write.csv(file = "ml_test.csv", test, row.names = FALSE)
 save(
-  list = c("svm_m", "svm_m_cv", "svm_training", "svm_test", "final_cv_auc", "svm_m_training_svm_roc_auc", "svm_m_test_svm_roc_auc", "dat_transform_param"),
+  list = c("svm_m", "svm_m_cv", "svm_training", "svm_test", "final_cv_auc", "svm_m_training_svm_roc_auc", "svm_m_test_svm_roc_auc", "dat_transform_param", "svm_rf_selected_features"),
   file = paste0("nofs_", CONFIG_LIST$MAT_FILE_NO_EXT, "_final_svm_model.Rdata")
 )
 

@@ -30,14 +30,23 @@ source ./scripts/pred_config_init.sh
 
 # ------ input 2d files processing ------
 echo -e "--------------------- source script: pred_dat_process_2d.R ---------------------\n" >>"${OUT_DIR}"/LOG/processing_R_log_$CURRENT_DAY.log
+set -o pipefail
 r_var=`Rscript ./R_files/pred_dat_process_2d.R "$RAW_FILE" "$MAT_FILENAME_WO_EXT" \
 "$SAMPLE_ID" \
 "${OUT_DIR}/PREDICTION" \
 "$MODEL_FILE" \
 --save 2>>"${OUT_DIR}"/PREDICTION_LOG/processing_R_log_$CURRENT_DAY.log \
 | tee -a "${OUT_DIR}"/PREDICTION_LOG/processing_shell_log_$CURRENT_DAY.log`
+r_script_status=$?
+set +o pipefail
 echo -e "\n" >> "${OUT_DIR}"/PREDICTION_LOG/processing_R_log_$CURRENT_DAY.log
 echo -e "\n" >> "${OUT_DIR}"/PREDICTION_LOG/processing_shell_log_$CURRENT_DAY.log  # add one blank lines to the log files
+# R-C1 false-success guard: a failed/empty processing step must not fall through
+# to the success banner (see Phase 1 fix plan §4.2)
+if [ $r_script_status -ne 0 ] || [ -z "$r_var" ]; then
+	echo -e "${COLOUR_RED}\nERROR: input data processing step (pred_dat_process_2d.R) failed. Program terminated.${NO_COLOUR}\n" >&2
+	exit 1
+fi
 if [ "$nsamples_to_pred" == "none_existent" ]; then  # use "$group_summary" (quotations) to avid "too many arguments" error
 	echo -e "${COLOUR_RED}\nERROR: -s or variable not found in the annotation information. Progream terminated.${NO_COLOUR}\n" >&2
 	exit 1
@@ -69,6 +78,7 @@ echo -e "Input model file"
 echo -e "\tFile name: ${COLOUR_GREEN_L}$MODEL_FILENAME${NO_COLOUR}"
 echo -en "\nSVM predicting...\n"
 echo -e "--------------------- source script: pred_classif.R ---------------------\n" >>"${OUT_DIR}"/LOG/processing_R_log_$CURRENT_DAY.log
+set -o pipefail
 r_var=`Rscript ./R_files/pred_classif.R "$dat_2d_file" "$MODEL_FILE" \
 "${OUT_DIR}/PREDICTION" \
 "$newdata_centre_scale" "$probability_method" \
@@ -76,6 +86,8 @@ r_var=`Rscript ./R_files/pred_classif.R "$dat_2d_file" "$MODEL_FILE" \
 "$pie_width" "$pie_height" \
 --save 2>>"${OUT_DIR}"/PREDICTION_LOG/processing_R_log_$CURRENT_DAY.log \
 | tee -a "${OUT_DIR}"/PREDICTION_LOG/processing_shell_log_$CURRENT_DAY.log`
+r_script_status=$?
+set +o pipefail
 echo -e "\n" >> "${OUT_DIR}"/PREDICTION_LOG/processing_R_log_$CURRENT_DAY.log
 echo -e "\n" >> "${OUT_DIR}"/PREDICTION_LOG/processing_shell_log_$CURRENT_DAY.log  # add one blank lines to the log files
 sampleid_pred=`echo "${r_var[@]}" | sed -n "1p"`  # pipe to sed to print the second line (i.e. 1p)
@@ -86,6 +98,12 @@ fi
 # echo -e "\nFeature subset according to model"
 if [ "$sampleid_pred" == "feature_error" ]; then  # use "$sampleid_pred" (quotations) to avid "too many arguments" error
 	echo -e "${COLOUR_RED}\nERROR: Feature mismatch between input data and model. Progream terminated.${NO_COLOUR}\n" >&2
+	exit 1
+fi
+# R-C1 false-success guard: a failed/empty inference step must not fall through
+# to the success banner (see Phase 1 fix plan §4.2)
+if [ $r_script_status -ne 0 ] || [ -z "$sampleid_pred" ]; then
+	echo -e "${COLOUR_RED}\nERROR: prediction step (pred_classif.R) failed. Program terminated.${NO_COLOUR}\n" >&2
 	exit 1
 fi
 echo -e "\tData with feature subset and saved to file: data_subset.csv"

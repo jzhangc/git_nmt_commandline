@@ -130,6 +130,9 @@ setwd(RES_OUT_DIR) # the folder that all the results will be exports to
 ml_dfm <- read.csv(file = DAT_FILE, stringsAsFactors = FALSE, check.names = FALSE)
 ml_dfm$y <- factor(ml_dfm$y, levels = unique(ml_dfm$y))
 input_n_total_features <- ncol(ml_dfm[, !names(ml_dfm) %in% c("sampleid", "y"), drop = FALSE])
+# nofs mode trains on all features; persist the explicit feature list so the
+# prediction side can subset new data by model (R-C1 fix, Phase 1 batch 1b)
+svm_rf_selected_features <- names(ml_dfm[, !names(ml_dfm) %in% c("sampleid", "y"), drop = FALSE])
 
 # ------ data transformation (CV-only mode) ------
 # There is no nested CV in nofs mode: the whole-dataset transform below fits the
@@ -331,7 +334,7 @@ orignal_y_summary <- foreach(i = 1:length(levels(orignal_y)), .combine = "c") %d
 ## export to results files if needed
 svm_training <- ml_dfm
 save(
-  list = c("svm_m", "svm_m_cv", "svm_training", "final_cv_auc", "svm_m_training_svm_roc_auc", "dat_transform_param", "CONFIG_LIST"),
+  list = c("svm_m", "svm_m_cv", "svm_training", "final_cv_auc", "svm_m_training_svm_roc_auc", "dat_transform_param", "CONFIG_LIST", "svm_rf_selected_features"),
   file = paste0("cv_only_nofs_", CONFIG_LIST$MAT_FILE_NO_EXT, "_final_svm_model.Rdata")
 )
 
