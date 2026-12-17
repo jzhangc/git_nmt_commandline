@@ -514,4 +514,130 @@ D-n deviation sequence):
   happens to hold. No assertion was weakened relative to the Step 0
   recommendation.
 
+### 2026-12-17 — Batch 2b execution (blocker resolved via D-9; see repair record below)
+
+Scope: M-F2/R-M16 per D5 in `ml_svm.R` only. **Status history:** the code
+change was verified to the limit of its scope but initially left uncommitted —
+the GC2 verdict could not go green on the committed canary data for a reason
+unrelated to the fix (blocker analysis below), and repairing it required
+touching Step-0 canary files outside the 2b commit scope. The orchestrator
+approved repair option (a) (regenerate `canary_gc2.csv` with ~60 count-like
+features); the repair is recorded in the "GC2 canary data repair (D-9)"
+subsection below and was committed separately BEFORE the 2b code commit.
+
+Code change (as specified): the regular-mode nested-CV
+`rbioClass_svm_ncv_fs_v3` call now receives the RAW training matrix
+(`training_raw`, x/y/sampleIds) with `center.scale = isTRUE(tr$minmax) ||
+isTRUE(tr$zscore)` and explicit `zscore = isTRUE(tr$zscore)`,
+`minmax = isTRUE(tr$minmax)` — mirroring `cv_ml_svm.R` exactly (isTRUE wrappers
+included). `SVM_CV_CENTRE_SCALE` is now inert for this call in regular mode
+(D5). Nothing else changed: final-model transform, `ml_dfm` visualization
+transform, `group_aware_svm_cv(training_raw)`, single-feature branch, and the
+final-model `center.scale` are untouched. `parse()` clean. Formals of
+`rbioClass_svm_ncv_fs_v3` re-verified (x, y, ..., center.scale, zscore, minmax,
+sampleIds all present).
+
+Verification (in-scope items):
+
+- **GC1 re-run post-2b (frozen trimmed harness, `/tmp/p2_2b/`): GREEN** —
+  exit=0, `GC PASS GC1`, internal-CV accuracy 0.75 (unchanged from the 2a run),
+  nested-CV AUC(mean) 0.707 (honest), model RData present,
+  `Group-aware fold assignment: ON (128 sample IDs, 32 unique)`. This run also
+  serves as the "one regular FS run on canary_group.csv, small-k config, fresh
+  -o under /tmp/p2_2b" item: exit 0, RData present, nested-CV AUC present.
+- **GC2 contract demonstration (disposable, no repo files touched):** with a
+  /tmp copy of `config_gc2` whose only change is `uni_alpha=0.05 -> 0.5`, the
+  regular `-u` run on `canary_gc2.csv` completes: **exit=0**,
+  `canary_gc2_final_svm_model.Rdata` present, nested-CV AUC(mean) **0.771**
+  (honest level, < 0.95), final-CV 0.794, zero `fs_failure`/banner strings.
+  The pre-fix failure mode (log2(x+2) non-finite gate on z-scored input) is
+  gone — the run now reaches the in-fold screening stage, which is exactly the
+  D5 contract. So the 2b fix satisfies GC2's intended assertions; the committed
+  GC2 entry fails only on the screening-significance step (below).
+
+**BLOCKER — GC2 canary data/config defect (Step 0), precisely characterized.**
+The package's in-fold univariate screen (`nested_cvfs_func` in RBioFS
+0.8.4.20261213) runs limma on `log2(x+2)` values after `uni_PreProc(...,
+normMethod="quantile")` quantile normalization. Quantile normalization is
+designed for high-probe data (the harness header already notes U1 "needs ~60
+features"); `canary_gc2.csv` has only **5 features**, and quantile
+normalization rank-collapses them onto a common 5-value distribution per
+sample, destroying the planted d≈1.0 signal: on the full data the plain limma
+screen gives F_c1 p=2e-4 but the quantile-normalized screen gives F_c1
+p=0.22 and ranks the NOISE feature F_n1 first (p=0.0095). Simulation of 60
+random 3-fold splits through the exact package screen path: **53/180 folds
+(~30%) find zero significant features at uni_alpha=0.05**, so with
+`on_fold_error=abort` (package default; the repo passes no override) a 3-fold
+nested CV run fails with "No statistically significant features found" ->
+`fs_failure` with ~89% probability per run, regardless of the transform
+contract. This was invisible pre-fix because the log2 gate always aborted the
+run earlier. Observed post-2b committed-harness run: exit=1, `fs_failure`
+banner (the 2c sentinel path working correctly), no model RData.
+
+Why not fixed in-scope: repairing GC2 requires changing the canary data or
+config (options: (a) regenerate `canary_gc2.csv` with ~60 count-like features
+like `canary_uk.csv`, re-verifying that the pre-fix red still materializes via
+the z-score -> log2 gate on the new data; (b) raise `config_gc2`'s `uni_alpha`,
+which is unreliable at 5 features even at 0.5 for all-folds coverage; (c) keep
+GC2 as a documented evidence-only entry). All three touch Step-0 files outside
+the 2b commit scope, and (a)/(b) change the red-baseline record, so this is an
+orchestrator decision. Adding `on_fold_error="skip"` in `ml_svm.R` was
+rejected: it would weaken nested-CV semantics (folds silently dropped) to
+paper over a canary-data defect.
+
+Deviations: none in code. Execution deviation: batch left uncommitted per the
+stop-and-report rule (the §3 commit-map entry for 2b is pending the canary
+decision).
+
+### 2026-12-17 — GC2 canary data repair (D-9, orchestrator-approved option (a))
+
+New `canary_gc2.csv` design (block 8 of `make_canaries.R`, dedicated
+`set.seed(20261218)`; the original 20261217-block gc2 draws are retained
+in place as an RNG-stream reservation so `canary_gc3.csv` / `canary_gc7.csv` —
+whose red baselines were recorded against the current CSVs — regenerate
+byte-identically; verified by full-script re-run + `cmp`, only
+`canary_gc2.csv` changes, and a second re-run reproduces the new CSV
+byte-identically):
+
+- 40 rows, unique sampleids (group-awareness is not the variable under test),
+  60 count-like features: 3 signal `F_s1..F_s3 = rpois(4) + 2*I(TC)`
+  (realized pooled d 1.16 / 0.67 / 0.85) + 57 noise `rpois(5)`. All values
+  non-negative integers → raw min 0 > -2, so the package's log2(x+2) gate
+  passes on raw data post-fix, while the pre-fix z-scored input pushes the
+  many exact Poisson zeros to z ≈ -2.2 and trips the non-finite gate.
+- `config_gc2` UNCHANGED (`uni_alpha=0.05`, `zscore=TRUE`, `log2=TRUE`, `-u`):
+  no assertion or config weakening.
+- Pre-commit simulation through the exact package screen path (log2 →
+  `uni_PreProc` quantile → limma/eBayes, TC-HC contrast, p ≤ 0.05), 60 random
+  3-fold splits: **0/180 folds with zero significant features** (old data:
+  53/180), mean 4.1 significant features/fold, signal features dominate the
+  selection counts (F_s1 167, F_s3 116, F_s2 40 of 180).
+
+**Re-recorded GC2 RED baseline on the pre-fix tree** (HEAD `e0b8a96` with the
+2b diff stashed by pathspec; `git stash pop` afterwards, diff verified
+byte-identical via `cmp` of the before/after `git diff` output): GC2 harness
+run exit=1 → `GC FAIL GC2`, `train_class.sh` exit=1, **no model RData**,
+results txt: "The uni.log2trans = TRUE transform produced non-finite values
+(NaN/Inf) for 58 feature(s): input values below -2 are invalid for log2(x +
+2)" + the 2c red banner "ERROR: CV-rRF-FS-SVM failed. Program terminated.
+Try a larger uni_alpha value or run the command without -u or -k." on stdout.
+The `fs_failure` sentinel is on **stdout**, not the results txt — the
+committed 2c batch moved it out of the sink by design (decision D1); the
+prompt's "sentinel in results txt" phrasing predates that check. Same red
+failure mode as the original Step-0 baseline (gate trip → sentinel → abort),
+now on the repaired data.
+
+Deviation:
+
+- **D-9 (canary-data repair, orchestrator-approved):** `canary_gc2.csv`
+  regenerated with 60 count-like features (block 8 of `make_canaries.R`,
+  new seed 20261218; old draws kept as RNG-stream reservation). Justification:
+  the Step-0 5-feature design was not viable — the package's in-fold
+  quantile normalization collapses 5-probe data and ~30% of folds found zero
+  significant features at `uni_alpha=0.05`, so with `on_fold_error=abort` GC2
+  was red regardless of the M-F2 fix (discovered during 2b verification; full
+  analysis in the blocker section above). Repair is data-only: no assertion,
+  config, or harness change; the red baseline was re-recorded on the pre-fix
+  tree before committing.
+
 _Pending. Record per-batch verification output, deviations (numbered D-n with justification), red baselines, and new findings here, per the Phase 1 document's §9 pattern._

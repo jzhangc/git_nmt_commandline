@@ -134,19 +134,20 @@ cat("subjects per class:", table(canary1$groupid), "\n")
 # ============================================================================
 set.seed(20261217)
 
-# 5. GC2 (canary_gc2.csv): regular-mode nested-CV transform-contract canary
-#    (M-F2). Every feature is count-like and strictly positive-ish (raw values
-#    comfortably above -2), so the package's in-fold log2(x + 2) screen gate
-#    (hard stop on values below -2) PASSES on raw data. But with
-#    minmax_norm=FALSE + zscore_standardization=TRUE the pre-fix regular mode
-#    feeds the nested CV the CENTERED training matrix: centering subtracts the
-#    column mean (~3), pushing values to ~-3, below the -2 gate -> the
-#    pre-fix run dies with fs_failure. Post-fix (nested CV fed raw data with
-#    explicit transform flags) the gate passes on raw data. F_c1..F_c3 carry a
-#    genuine d = 1.0 label signal (means 2.5 / 3.5, sd 1) so the post-fix
-#    in-fold limma screen finds significant features in every fold; F_n1/F_n2
-#    are pure noise (shifted to stay above -2 like the rest). 40 rows, unique
-#    sampleids (group-awareness is NOT the variable under test here).
+# 5. GC2 RNG-stream reservation (SUPERSEDED DATA, D-9 repair 2026-12-17).
+#    The original 5-feature canary_gc2.csv (F_c1..F_c3 signal + F_n1/F_n2
+#    noise, rnorm-based) was defective: the package's in-fold univariate
+#    screen quantile-normalizes (uni_PreProc, normMethod="quantile") before
+#    limma, and quantile normalization on only 5 probes rank-collapses every
+#    sample onto the same 5-value distribution, destroying the planted d~1.0
+#    signal (~30% of 3-fold splits found ZERO significant features at
+#    uni_alpha=0.05; on_fold_error=abort made GC2 red regardless of M-F2).
+#    The draws below are RETAINED UNCHANGED so the RNG stream reaching blocks
+#    6-7 (canary_gc3.csv / canary_gc7.csv, whose red baselines were recorded
+#    against the current CSVs) stays byte-identical. The replacement
+#    canary_gc2.csv (60 count-like features) is generated at the END of this
+#    script (block 8) under its own dedicated seed and overwrites nothing
+#    else; do not write canary_gc2.csv here.
 n_gc2 <- 40
 lab_gc2 <- sample(c(rep("HC", 20), rep("TC", 20)))
 canary5 <- data.frame(
@@ -156,7 +157,6 @@ canary5 <- data.frame(
 sig_gc2 <- 0.5 * (2 * as.integer(canary5$groupid == "TC") - 1) # +/-0.5 -> d = 1.0
 for (j in 1:3) canary5[[paste0("F_c", j)]] <- 3 + sig_gc2 + rnorm(n_gc2, sd = 1)
 for (j in 1:2) canary5[[paste0("F_n", j)]] <- 3 + rnorm(n_gc2, sd = 1)
-write.csv(canary5, file.path(out_dir, "canary_gc2.csv"), row.names = FALSE)
 
 # 6. GC3 (canary_gc3.csv): per-class AUC labeling canary (M-F3 / B-N6).
 #    Unbalanced 3-class set, repeated sampleids (x2 rows per subject):
@@ -205,7 +205,33 @@ canary7$F_sig <- 2 + rnorm(nrow(canary7), sd = 0.5)
 canary7$F_n <- rnorm(nrow(canary7))
 write.csv(canary7, file.path(out_dir, "canary_gc7.csv"), row.names = FALSE)
 
+# 8. GC2 v2 (canary_gc2.csv, D-9 repair 2026-12-17): regular-mode nested-CV
+#    transform-contract canary (M-F2), 60 count-like features (U1-style probe
+#    count so the package's in-fold quantile normalization preserves signal;
+#    the 5-probe original collapsed it — see block 5). Design: 40 rows,
+#    unique sampleids (group-awareness is NOT the variable under test),
+#    3 signal features F_s1..F_s3 = rpois(4) + 2*I(TC) (mean diff 2, within-
+#    group sd 2 -> d ~ 1.0, honest level; expected nested AUC ~0.8-0.9, below
+#    the GC2 assertion's 0.95 ceiling) and 57 pure-noise rpois(5) features.
+#    All values are non-negative integers, so the raw min > -2 log2(x+2) gate
+#    passes on raw data (post-fix), while the pre-fix z-scored input
+#    (minmax_norm=FALSE + zscore_standardization=TRUE) pushes the many exact
+#    zeros of Poisson draws to z ~ -2.2, tripping the non-finite gate ->
+#    fs_failure. Dedicated seed block so the 20261217 stream (blocks 5-7) is
+#    untouched.
+set.seed(20261218)
+n_gc2v2 <- 40
+lab_gc2v2 <- sample(c(rep("HC", 20), rep("TC", 20)))
+canary5v2 <- data.frame(
+  subjectid = sprintf("gc2sub%02d", seq_len(n_gc2v2)),
+  groupid = lab_gc2v2
+)
+tc_shift <- 2 * as.integer(canary5v2$groupid == "TC") # 0 (HC) / 2 (TC)
+for (j in 1:3) canary5v2[[paste0("F_s", j)]] <- rpois(n_gc2v2, 4) + tc_shift
+for (j in 1:57) canary5v2[[sprintf("F_n%02d", j)]] <- rpois(n_gc2v2, 5)
+write.csv(canary5v2, file.path(out_dir, "canary_gc2.csv"), row.names = FALSE)
+
 cat("wrote canary_gc2.csv, canary_gc3.csv, canary_gc7.csv in", out_dir, "\n")
-cat("gc2 per class:", table(canary5$groupid),
+cat("gc2 per class:", table(canary5v2$groupid),
     "| gc3 per class:", table(canary6$groupid), "subjects:", length(unique(canary6$subjectid)),
     "| gc7 rows:", nrow(canary7), "\n")
