@@ -115,7 +115,8 @@ CONFIG_LIST <- list(
 )
 
 # ------ set random state if available ------
-if (CONFIG_LIST$RANDOM_STATE) {
+# 0 is a legal seed; NA (non-numeric input) means unseeded
+if (!is.na(CONFIG_LIST$RANDOM_STATE)) {
   set.seed(CONFIG_LIST$RANDOM_STATE)
 }
 

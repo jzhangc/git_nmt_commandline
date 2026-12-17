@@ -898,4 +898,97 @@ Deviation:
   `pred_classif.R`/the package. GC4b's own assertions (exit 0, RData present,
   field excludes `sampleid`) are green and unweakened.
 
+### 2026-12-17 — Batch 2g execution (post-fix tree, base b0ab590)
+
+Scope: B-N11 per D6. Files: `ml_svm.R`, `ml_svm_nofs.R`, `cv_ml_svm.R`,
+`cv_ml_svm_nofs.R` (seed guard) + `config_template_for_classification:6` and
+`config_template_for_classification_connectivity:6` (comment). Anchors
+re-located by content: the four `if (CONFIG_LIST$RANDOM_STATE)` sites were at
+`ml_svm.R:118`, `ml_svm_nofs.R:119`, `cv_ml_svm.R:117`,
+`cv_ml_svm_nofs.R:118` (the plan's `:119-121` numbers had shifted).
+
+Code change: all four sites now read
+
+```r
+# 0 is a legal seed; NA (non-numeric input) means unseeded
+if (!is.na(CONFIG_LIST$RANDOM_STATE)) {
+  set.seed(CONFIG_LIST$RANDOM_STATE)
+}
+```
+
+(existing `set.seed(CONFIG_LIST$RANDOM_STATE)` call form kept; section-header
+comments untouched). This also removes the latent `if (NA)` hard error for
+non-numeric `random_state` input (`as.numeric()` → NA). Both classification
+template comments now read `random_state=1 # any integer (0 is a valid seed);
+empty/non-numeric = unseeded`. The two regression templates untouched
+(out of scope).
+
+Verification:
+
+- `parse()` clean on all four R files; diff is 2 added/1 changed line per R
+  file + 1 comment line per template.
+- **GC5 GREEN** (frozen trimmed harness, REPO pinned per D-6,
+  `/tmp/p2_2g/gc5/`): two `random_state=0` runs both `exit=0`; model RData
+  **byte-identical** (`cmp` clean); results-txt `AUC(mean)` lines identical
+  (TC/HC 0.7347); harness's loaded-object `all.equal` check
+  (`svm_m`/`final_cv_auc`/`dat_transform_param`) passed. Red→green
+  transition: Step-0 red — two `random_state=0` runs unseeded (AUC spread
+  0.667 vs 0.807), RData not byte-identical.
+- **Garbage `random_state`** (disposable `/tmp` config copy,
+  `random_state=not_a_number`; no repo file touched; `-l` run on
+  `canary_group.csv`, `/tmp/p2_2g/garbage/`): **no `missing value where
+  TRUE/FALSE needed` error from any of the four fixed sites** — the ML step
+  completed unseeded and saved
+  `nofs_canary_group_final_svm_model.Rdata`. But the pipeline as a whole
+  still exited 1: the downstream PLS-DA step crashed (see N-2g-1 below).
+- **Full GC1-GC7 suite re-run** (frozen full-GC harness,
+  `/tmp/p2_2g/fullgc/`): harness exit 0, "All GC canaries passed." —
+  GC1 GC2 GC3 GC4a GC4b GC5 GC6 GC7 all PASS (GC6/GC7 green = intentional
+  nonzero exits with banners). GC5 re-confirmed byte-identical inside the
+  full run. No batch regression.
+
+**SHAP-NA finding (tasking item 3, answered empirically):** the SHAP call
+(`ml_svm.R:~597`, nofs/cv twins) passes
+`randomState = CONFIG_LIST$RANDOM_STATE` to
+`rbioClass_svm_shap_aggregated`. The installed package does **NOT** tolerate
+NA: its body opens with `if (randomState == 0) randomState <- NULL`, and
+`NA == 0` → `if (NA)` → error. Observed in the garbage run: results txt line
+"Error in if (randomState == 0) randomState <- NULL: missing value where
+TRUE/FALSE needed" — contained by the repo's existing tryCatch around the
+call (message cat'ed into the results txt, run continues, model saved). Per
+the tasking's rule, the old behavior for that call is kept unchanged (no
+clamping, no scope expansion). Side note for the record: with
+`random_state=0` the package converts 0 → NULL, i.e. SHAP's internal RNG is
+unseeded even though the repo now seeds 0 — a package-side convention
+conflict with D6, SHAP-only (SHAP output feeds neither the model RData nor
+the results-txt AUC lines GC5 gates); record for the RBioFS follow-up list.
+
+**New finding N-2g-1 (Medium) — same falsy-zero pattern outside the four
+2g sites; classification PLS-DA validation scripts crash on NA seeds.**
+`plsda_val_svm.R:99` and `cv_plsda_val_svm.R:100` carry the identical
+`if (RANDOM_STATE) { set.seed(RANDOM_STATE) }` pattern. With a non-numeric
+(or empty) `random_state`, `RANDOM_STATE <- as.numeric(...)` is NA and the
+PLS-DA R script dies with "Error in if (RANDOM_STATE) { : argument is not
+interpretable as logical" (observed: garbage run,
+`LOG/processing_R_log_17-Dec-2026.log`) → no PLS-DA model file →
+`train_class.sh` exits 1 at the "Final PLS-DA model file not found" check.
+So D6's "garbage input completes unseeded" promise holds for the four ML
+scripts but NOT end-to-end for the default pipeline (PLS-DA validation runs
+by default, `plsda_validation="CV"`). Not fixed here: §4.8 names exactly
+four R files and the 2g staging scope is those four + the two templates;
+the PLS-DA pair was in neither the fix list nor the regression-backlog note.
+Same one-line fix applies; flagged for the orchestrator.
+
+Backlog item (per tasking, regression track): the falsy-zero pattern also
+exists at `reg_ml_svm.R:103`, `reg_ml_svm_nofs.R:103`, `cv_reg_ml_svm.R:103`,
+`cv_reg_ml_svm_nofs.R:103`, `reg_plsr_val_svm.R:99`, `cv_reg_plsr_val_svm.R:99`
+(current line numbers; the plan's `:104` had shifted), plus the two untouched
+regression template comments (`config_template_for_reg:6`,
+`config_template_for_reg_connectivity:6`). Regression is out of Phase 2 scope.
+
+Deviations: none in code. One verification-item caveat recorded above: the
+garbage-`random_state` end-to-end "run completes" clause fails downstream at
+`plsda_val_svm.R:99` (N-2g-1, out of the four designated sites); the four
+fixed sites themselves behave exactly as D6 specifies.
+
 _Pending. Record per-batch verification output, deviations (numbered D-n with justification), red baselines, and new findings here, per the Phase 1 document's §9 pattern._
