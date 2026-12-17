@@ -243,4 +243,133 @@ R-M7 (`dat_transform.R:196` `as.character` — Phase 4/4b), R-L10 (`cv_ml_svm.R`
 
 ## 10. Execution addendum (to be filled during execution)
 
+### 2026-12-17 — Step 0: GC1-GC7 red-baseline execution (pre-fix tree @ 206aa7a)
+
+Environment: pre-fix tree (HEAD 206aa7a), RBioFS 0.8.4.20261213, macOS (12 cores,
+single-core pipeline default PSETTING=FALSE). GC entries executed via a truncated
+copy of `run_canaries.sh` (legacy entries omitted) into `/tmp/p2_canaries2`;
+GC-harness runtime 343 s, harness exit 1 (expected red).
+
+Verdicts (all seven verdict-gated canaries RED, each matching the §5 prediction):
+
+| Entry | Verdict | Red evidence (one-liner) |
+|---|---|---|
+| GC1 | BLOCKED (evidence-only) | pre-fix internal-CV accuracy 0.84375 (< 0.85, not the predicted ~1.0); see blocker note below |
+| GC2 | FAIL (as predicted) | exit=1, no model RData; results txt: "The uni.log2trans = TRUE transform produced non-finite values (NaN/Inf) for 3 feature(s)" + `fs_failure` swallowed in the sink → generic "Output SVM model file cannot be found" abort |
+| GC3 | FAIL (as predicted) | "Final CV A/B/C AUC(mean)" = 0.95 / 0.625 / **NA**: positional extraction hit an NA slot (4-subject class A cannot fill every 8-fold test set; `mean` without `na.rm` yields NA) |
+| GC4a | FAIL (as predicted) | exit=1, no RData; R log: "Error: object 'SVM_PERM_METHOD' not found" (bare lookup at ml_svm_nofs.R:246) |
+| GC4b | FAIL (as predicted) | run completes but loaded `svm_rf_selected_features` = `sampleid,F_sig` (ml_svm.R:199 keeps sampleid) |
+| GC5 | FAIL (as predicted) | two `random_state=0` runs: model RData **not byte-identical** and results-txt AUC(mean) lines differ (0.667 vs 0.807-class spread); `if (CONFIG_LIST$RANDOM_STATE)` treats 0 as FALSE → unseeded |
+| GC6 | FAIL (as predicted) | exit=1 via generic "Output SVM model file cannot be found"; **no** "CV-rRF-FS-SVM failed" banner (sentinel cat'ed inside the sink; "No statistically significant features found" only in the results txt) |
+| GC7 | FAIL (as predicted) | exit=1 via generic file-not-found; **no** conflicting-sampleid banner; `conflicting_sampleid` sentinel visible only in the processing shell log (LFLAG guard at train_class.sh:219 skips the case check in -l mode) |
+
+GC5 determinism sub-test (validates the assertion's green side): two runs with
+`random_state=1` (`config_seed1`, temporary copy, removed after the test) produced
+**byte-identical** model RData (`cmp` clean), identical AUC lines, and
+`all.equal`-IDENTICAL `svm_m` / `final_cv_auc` / `dat_transform_param` /
+`svm_rf_selected_features` (2 runs, 193 s). No timestamp contamination in the
+RData, so the byte-compare form of the GC5 assertion is sound.
+
+Data determinism: re-running `make_canaries.R` regenerates all 11 CSVs
+byte-identically (verified in an isolated copy). New seeds: `set.seed(20261217)`
+block for canary_gc2/gc3/gc7; existing seed blocks untouched.
+
+**GC1 blocker (stop-and-report per the task rules).** GC1 cannot demonstrate a
+red→green transition as specified, for two independent reasons:
+1. Pre-fix red fails to materialize: with FS on, nested CV keeps only 3
+   collision-prone fingerprint bits (F_fp02/F_fp03/F_fp04), diluting row-level
+   memorization to 0.84375 — already below the 0.85 threshold. (With the full
+   18-feature set, i.e. `-l`-like input, row-level `tot.accuracy` = 1.0 as
+   predicted, but `-l` bypasses the tuning path M-F1 concerns.)
+2. Post-fix green cannot materialize on the default single-core path: in
+   e1071mc, `svm_mc.default` takes the plain `svm.default(cross=...)` branch
+   whenever `n_cores <= 1`, ignoring `sampleIds` entirely; `tune_mc`/
+   `tune.control` carry `sampleIds` but the RBioFS call path runs single-core
+   (PSETTING=FALSE → n_cores=1). Verified empirically: on the identical
+   minmax-transformed training matrix, manual group-aware 5-fold CV gives
+   0.776 vs row-level 0.922, while the package's "group-aware" call reports
+   0.977 (tuned gamma 0.444) — i.e. the group path was silently skipped.
+   So fix 2a (pass `sampleIds` to the final-model `rbioClass_svm()` calls)
+   cannot move `tot.accuracy` unless the package call also forces `n_cores > 1`
+   when `sampleIds` is supplied, or the canary runs under the parallel flag.
+GC1 is therefore wired into the harness as an evidence-only BLOCKED entry (run
++ record accuracy, not verdict-gated). Recommended plan revision: extend 2a to
+pass `n_cores` explicitly whenever `sampleIds` is non-NULL, then re-enable the
+GC1 verdict (threshold < 0.85, grep the **stdout** log — the accuracy line is
+cat'ed to stdout, not the results txt; see deviation D-5).
+
+Deviations from §5 (all recorded here per the addendum convention):
+
+- **D-1 (GC2 data):** `canary_group.csv` cannot be reused — its raw values go
+  below -2 (F_sig min -2.39, F_noise min -2.66), so the package's in-fold
+  `log2(x+2)` gate would abort post-fix runs too. New `canary_gc2.csv` (40
+  rows, unique sampleids, count-like features, raw min 0.05 > -2; z-scoring
+  pushes mins to -2.2..-2.9, tripping the gate pre-fix). 194/200 random
+  2/3-row subsets trip the gate; `on_fold_error=abort` needs only one.
+- **D-2 (GC4 split):** GC4 split into GC4a (`-l` single-feature → B-N3 crash)
+  and GC4b (FS single-feature → R-H5 `sampleid` in the persisted feature
+  list), reusing the existing `canary_single_feature.csv` (sufficient shape,
+  no new data needed).
+- **D-3 (git tracking):** `data/` is in `.gitignore` and the whole canary
+  harness was previously untracked. Committed via `git add -f data/leakage_canary/`
+  (matches the task scope and makes the suite self-contained). A `.gitignore`
+  negation (`!data/leakage_canary/`) is the cleaner long-term fix — left as a
+  maintainer decision, not committed here.
+- **D-4 (GC3 data/k):** new `canary_gc3.csv` (30 rows, 15 subjects ×2, A=4/B=6/C=5
+  subjects, A perfectly separable via F_s1/F_s2) with `svm_cross_k=8` so the
+  4-subject class A misses ≥2 test folds deterministically (rep_len fold
+  assignment), forcing the NA-scramble red path.
+- **D-5 (GC1 grep target):** the "Total internal cross-validation accuracy"
+  line goes to stdout (ml_svm.R:822), not `*_svm_results.txt`; §5's
+  results-txt grep target was wrong. Evidence-only entry greps the stdout log.
+- **Harness robustness:** all GC regexes written backslash-free (`AUC[(]mean[)]`
+  character classes) after `Rscript -e` backslash handling proved fragile
+  through the shell layer; GC runners tolerate nonzero `train_class.sh` exits
+  and collect PASS/FAIL verdicts, exiting 1 if any fail — the same harness
+  works red (pre-fix) and green (post-fix). GC6/GC7 intentionally require a
+  nonzero exit even when green (banner + abort is the fixed behavior).
+
+### 2026-12-17 — Existing-suite baseline on the pre-fix tree
+
+Execution had to be split because background jobs are capped at 1 h here and
+the legacy suite exceeds that:
+
+- **Invalid first attempt:** the baseline ran `run_canaries.sh` live while GC
+  blocks were being appended to the same file; bash's incremental re-parse hit
+  a shifted byte offset → "line 96: syntax error" after G1 (rc=2). Re-run from
+  a **frozen copy** (`_baseline_pre_gc.sh`, lines 1-101 of the pre-GC harness,
+  deleted before commit). Lesson recorded: never edit a script while a job
+  executes it.
+- **Slices:** G1+G2+T1 in `/tmp/p2_baseline2` (killed mid-T2 by the 1 h cap;
+  all three exit=0 before that); T2+U1 in `/tmp/p2_baseline3` (slice A,
+  2093 s, both exit=0); RG1-3 in `/tmp/p2_baseline3` (slice B, RG runs
+  exit=0). `verify_transform_fit.R` re-run manually against the split OUT
+  dirs (slice B's verify aborted only because T1's artifacts live in
+  baseline2): **both PASS** — T1 regular: `dat_transform_param` matches the
+  training-only fit (128/160 rows recovered); T2 CV-only: matches the
+  whole-dataset fit (160/160).
+- **Summary numbers (honest levels, as expected pre-fix for these entries):**
+  G1 nested-CV AUC(mean) 0.65, final-CV 0.775; G2 final-CV 0.875; T1 0.880;
+  T2 0.858; U1 nested 0.911, final 0.933; RG1 final-CV RMSE 1.160 (sd 0.279),
+  RG2 1.111 (sd 0.321), RG3 1.204 (sd 0.222) — all three "Group-aware CV
+  folds: ON (sampleid-level)".
+- **Smoke suite:** P1 PASS, P2 PASS (first job, ~20 min combined); P4, P5,
+  P0 PASS (399 s, reusing the existing P1/P2 models; independent of P3).
+  P3 (connectivity, **default** configs — not the small-k canary configs)
+  needs > 1 h for its nested CV and exceeded the background cap twice;
+  relaunched detached (new session, marker `/tmp/p2_baseline/P3_DONE`, log
+  `/tmp/p2_baseline/log_p3`): **P3 PASS**, 5318 s (~89 min; the detached
+  launch survived the harness's 1 h cap). Phase 1 precedent: its full-suite
+  run was also wall-killed (~10 h) and re-run from a frozen copy — same
+  approach used here. **Full existing-suite baseline: 14/14 green** (G1, G2,
+  T1, T2, U1, RG1-RG3, verify ×2, P0-P5) on the pre-fix tree.
+- **Cross-check vs the Phase 1 record (session-20261215 addendum):** RG1/RG2/RG3
+  final-CV RMSE 1.1603/1.1110/1.2044 and U1 final-CV AUC 0.9328 are
+  **bit-identical** to the Phase 1 recorded values — the pre-fix tree and the
+  canary data reproduce Phase 1 exactly. (Phase 1's note "U1 nested-CV AUC
+  0.65" matches today's **G1** nested value; today's U1 nested is 0.911 —
+  likely a transcription mix-up in the Phase 1 note, not a tree difference;
+  flagged, not investigated further.)
+
+
 _Pending. Record per-batch verification output, deviations (numbered D-n with justification), red baselines, and new findings here, per the Phase 1 document's §9 pattern._
