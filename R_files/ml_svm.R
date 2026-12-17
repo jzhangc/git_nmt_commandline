@@ -196,7 +196,7 @@ sink(file = paste0(CONFIG_LIST$MAT_FILE_NO_EXT, "_svm_results.txt"), append = TR
 cat("------ Internal nested cross-validation with rRF-FS error messages ------\n")
 if (input_n_total_features == 1) {
   cat("WARNING: input data for ML only has one feature. No need for nested CV-rRF-FS-SVM analysis\n")
-  svm_rf_selected_features <- names(ml_dfm[, !names(ml_dfm) %in% "y", drop = FALSE])
+  svm_rf_selected_features <- names(ml_dfm[, !names(ml_dfm) %in% c("sampleid", "y"), drop = FALSE])
   rffs_selected_dfm <- ml_dfm
   # initialize objects that the multi-feature path creates later, so the final
   # save() below does not fail on missing objects

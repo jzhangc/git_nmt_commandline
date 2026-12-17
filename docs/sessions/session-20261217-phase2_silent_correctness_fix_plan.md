@@ -826,4 +826,76 @@ Deviation:
   regenerated (data-only; assertions and configs unchanged), red baseline
   re-recorded as the positional-scramble failure on the pre-2e tree.
 
+### 2026-12-17 — Batch 2f execution (post-fix tree, base 8b98228)
+
+Scope: R-H5. Files: `ml_svm.R`, `cv_ml_svm.R` (one-line change each). Anchors
+re-located by content: `ml_svm.R:199`, `cv_ml_svm.R:160` (the plan's `:156` had
+shifted after 2a/2b/2c/2d/2e).
+
+Code change: single-feature branch `svm_rf_selected_features` construction
+`!names(ml_dfm) %in% "y"` → `!names(ml_dfm) %in% c("sampleid", "y")` in both
+files, matching the nofs writers' Phase 1 wording (`ml_svm_nofs.R:141`,
+`cv_ml_svm_nofs.R:144`). Nothing else touched.
+
+Consumer audit (grep of every `svm_rf_selected_features` read in both files):
+
+- `ml_svm.R`: :307-308 single-feature `svm_training`/`svm_test` drop
+  `sampleid` directly (unaffected); :341 `feat_sel_cv` setdiffs
+  `c("y","sampleid")` (unaffected); :621-622 PCA PC clamp now sees length 1
+  (correct: previously counted `sampleid` as a "feature"; PC clamps to 1 and
+  the block is tryCatch-guarded regardless — behavior improvement); :835 save
+  list (the beneficiary field).
+- `cv_ml_svm.R`: :281 single-feature `final_svm_data` bypasses the field;
+  :309 setdiff (unaffected); :578-579 PCA clamp (same as above); :693
+  unconditional `svm_training <- ml_dfm[, c("y", svm_rf_selected_features)]` —
+  pre-fix the single-feature value wrongly included `sampleid`; post-fix it is
+  `y` + the feature only. `svm_training` is used nowhere else (save list only;
+  grep across `R_files/` and `*.sh` confirms no consumer reads it from this
+  model); :696 save list.
+- `pred_classif.R:68` membership check: the intended beneficiary (pre-fix
+  `sampleid` could never match `names(raw_sample_dfm)[-1]` → `feature_error`).
+
+Verification:
+
+- `parse()` clean on both files.
+- **GC4a GREEN** (frozen trimmed harness, REPO pinned per D-6,
+  `/tmp/p2_2f/gc4/`): `-l` single-feature run `exit=0`, RData present.
+- **GC4b GREEN:** FS single-feature run `exit=0`,
+  `canary_single_feature_final_svm_model.Rdata` present, loaded
+  `svm_rf_selected_features` = `F_sig` (sampleid excluded). Red→green
+  transition: Step-0 red `svm_rf_selected_features includes sampleid:
+  sampleid,F_sig`; 2d re-confirmed red on the assertion only. Harness exit 0,
+  "All GC canaries passed."; zero `fs_failure`/`conflicting_sampleid` strings
+  in stdout log or results txt.
+
+**New finding N-2f-1 (Medium) — single-feature prediction still fails
+downstream of the membership gate; NOT fixed here (stop-and-report).** The
+manual train→predict (`/tmp/p2_2f/`, regular FS train `exit=0`, model RData
+present; no single-feature predict scenario exists in
+`run_predict_smoke.sh` — P4 trains only): `predict_class.sh` now passes
+`pred_classif.R:68` (no `feature_error` — the 2f fix works as designed) but
+dies at :73 `rownames(x) <- raw_sample_dfm$sampleid` with "attempt to set
+'rownames' on an object with no dimensions": the `:72` subset
+`raw_sample_dfm[, names(raw_sample_dfm) %in% svm_rf_selected_features]` drops
+to a vector for a single feature (no `drop = FALSE`). This was masked pre-fix
+by the `feature_error` exit. A repo one-token fix is NOT sufficient: the
+prediction loop then slices `x[i, ]` (drops again) and
+`rbioClass_svm_predict` hard-stops on `ncol(newdata) != ncol(object$inputX)`
+(package body verified; `ncol(vector)` is NULL) — the assessment's own R-H5
+note ("`rbioClass_svm_predict`'s `ncol` check would fail anyway") anticipated
+this. Single-feature prediction needs a dedicated fix (repo `drop = FALSE` at
+:72 and :88 + package-side single-column tolerance, or a matrix wrapper);
+recorded for the orchestrator, not expanded into 2f (staging scope was the
+two R files; touching `pred_classif.R` was out).
+
+Deviation:
+
+- **D-13 (2f verification item, stop-and-report):** the tasking's step-3
+  predict item assumed a single-feature FS predict run would succeed after the
+  fix. It does not — see N-2f-1. Per the prompt ("if none exists, do the
+  manual train→predict once under /tmp/p2_2f/ and record it"), the run was
+  executed and the failure recorded above instead of expanding scope into
+  `pred_classif.R`/the package. GC4b's own assertions (exit 0, RData present,
+  field excludes `sampleid`) are green and unweakened.
+
 _Pending. Record per-batch verification output, deviations (numbered D-n with justification), red baselines, and new findings here, per the Phase 1 document's §9 pattern._
