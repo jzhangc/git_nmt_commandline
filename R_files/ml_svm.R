@@ -123,6 +123,11 @@ if (CONFIG_LIST$RANDOM_STATE) {
 # cwd is the repo root before setwd below, so the relative path resolves
 source("R_files/dat_transform.R")
 
+# absolutize before setwd: cwd changes below, so all repo-relative or
+# OUT_DIR-relative args must be resolved while cwd is still the repo root
+RES_OUT_DIR <- normalizePath(RES_OUT_DIR, mustWork = FALSE)
+DAT_FILE <- normalizePath(DAT_FILE, mustWork = FALSE)
+
 # ------ set the output directory as the working directory ------
 setwd(RES_OUT_DIR) # the folder that all the results will be exports to
 

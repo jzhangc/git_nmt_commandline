@@ -42,6 +42,12 @@ CPU_CLUSTER <- args[8]
 PIE_WIDTH <- as.numeric(args[9])
 PIE_HEIGHT <- as.numeric(args[10])
 
+# absolutize before setwd: cwd changes below, so all repo-relative or
+# OUT_DIR-relative args must be resolved while cwd is still the repo root
+RES_OUT_DIR <- normalizePath(RES_OUT_DIR, mustWork = FALSE)
+DAT_FILE <- normalizePath(DAT_FILE, mustWork = FALSE)
+MODEL_FILE <- normalizePath(MODEL_FILE, mustWork = FALSE)
+
 # ------ set the output directory as the working directory ------
 setwd(RES_OUT_DIR)  # the folder that all the results will be exports to
 
