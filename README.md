@@ -20,6 +20,17 @@ Please cite the following if you are to use this application:
         - Make the PLS-DA/PLSR validation step honor the minmax_norm config knob, currently silently ignored (the default minmax_norm=TRUE never reaches the PLS step). 
           - Phase B: RBioFS also needs to be updated for this: per-segment min-max inside the validation CV, replacing the designed minmax + CV/LOO error guard. Phase C (this repo, user-visible): wire the _data_processing_config.RData flags into the four PLS validation scripts; validation metrics (ncomp selection, permutation p-values, AUC inputs) will change for every default run, so it needs an explicit go-ahead.
 
+    - 0.5.3-20261217
+      - Prediction module updates
+        - Prediction pipelines runnable end-to-end again: fixed the source-time syntax error in scripts/pred_config_init.sh (S-C2); PREDICTION/ and PREDICTION_LOG/ are now created by scripts/sys_check.sh for both prediction entry points, with APP_NAME wired into connectivity_predict.sh (S-C1); the literal "MODEL_FILE" bug in connectivity_predict.sh replaced with $MODEL_FILE (S-H1)
+        - False-success guards: both prediction shells now capture the R exit status around every Rscript | tee call (pipefail-based) and exit 1 with a real error on failure or empty output, before any success banner (R-C1)
+        - -o now auto-creates a missing output directory (mkdir -p with a one-line note) instead of silently falling back to "." (S-L10 slice)
+
+      - SVM module updates
+        - -l (nofs) models persist svm_rf_selected_features; pred_classif.R falls back with a warning for legacy models that lack the field (R-C1)
+        - Absolute-path resolution before setwd across the whole RES_OUT_DIR family (11 R scripts, including the two PLS-DA/PLSR validation scripts): relative -o no longer breaks input processing or model loading with doubled ./OUTPUT/./OUTPUT paths (R-H1)
+        - Single-feature datasets no longer crash the feature-selection training runs: missing save-list objects initialized in cv_ml_svm.R (R-H2), rbioUtil_fscount_plot guarded against NULL (M-F7/R-H6), dat_transform_param pre-initialized in cv_ml_svm.R (R-H3, partial), plus three single-feature blockers found by the new smoke harness: single-column drop=FALSE in input_dat_process_2d.R, a bare SVM_PERM_METHOD reference in ml_svm.R, and an unguarded training-data hcluster block in ml_svm.R
+
     - 0.5.2-20261213
       - SVM module updates
         - RBioFS dependency: the rbioReg_plsr_perm() verbose-branch bug is fixed in RBioFS 0.8.4-20261213: the verbose progress message (verbose defaults to TRUE) referenced an unbound perm.method name, so any default call of the exported function errored with "object 'perm.method' not found" before running a single permutation; the fix binds perm.method <- "by_y" locally (the function implements label permutation only) and clears the corresponding R CMD check NOTE
