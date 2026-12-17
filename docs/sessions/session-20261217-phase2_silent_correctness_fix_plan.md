@@ -372,4 +372,59 @@ the legacy suite exceeds that:
   flagged, not investigated further.)
 
 
+### 2026-12-17 — Batch 2c execution (post-fix tree, base 70517f4)
+
+Scope: S-M9, N-P2-1 (+ S-L7 parity slice in `connectivity_ml.sh`). Files:
+`R_files/ml_svm.R`, `R_files/cv_ml_svm.R`, `train_class.sh`, `connectivity_ml.sh`.
+
+R side: both FS scripts now `sink()` **before** `cat(ERROR_FLAG); quit()` (and the
+lowercase `error_flag` twin in `cv_ml_svm.R`), so the sentinel reaches stdout
+instead of the results txt; the check stays before the feature-extraction lines
+and the explanatory comment is preserved (extended). The `conflicting_sampleid`
+emitters (`ml_svm.R:146-149`, `ml_svm_nofs.R:150-153`) verified to cat before any
+sink opens (first sink in `ml_svm_nofs.R` is at :231) — no change. No cv-twin
+conflicting guard added (R-M8, Phase 4); R-L10 untouched.
+
+Shell side (D1): the exact-match `case` blocks replaced by two `grep -qx`
+line checks in both `train_class.sh` and `connectivity_ml.sh`:
+`conflicting_sampleid` unconditional (all modes); `fs_failure` under
+`[ $LFLAG -eq 1 ]`, matching the old guard and the FS-script reachability
+(`scripts/sys_init_class_2d.sh` defaults LFLAG=1, `-l` sets 0 → nofs).
+`connectivity_ml.sh` gains the previously missing `conflicting_sampleid` branch
+and the truncated "See" banner is replaced with the full actionable message
+(S-L7 parity slice; other S-L7 residue left for Phase 6).
+
+Verification:
+
+- `bash -n train_class.sh connectivity_ml.sh` clean;
+  `Rscript -e 'invisible(parse(...))'` clean on both touched R files.
+- **GC6 GREEN:** `exit=1` + banner
+  `ERROR: CV-rRF-FS-SVM failed. Program terminated. Try a larger uni_alpha value or run the command without -u or -k.`
+  + `Total run time: 17s`; sentinel absent from the results txt (grep count 0).
+- **GC7 GREEN:** `exit=1` + banner
+  `ERROR: Samples with shared sample IDs have different class labels. Program terminated.`
+  + `Total run time: 12s` — the conflicting-sampleid check now fires in `-l` mode.
+  Both run via a frozen trimmed copy of `run_canaries.sh` (setup + GC helpers +
+  GC6/GC7 blocks only), harness exit 0, "All GC canaries passed."
+- **Normal-path regression** (canary_group.csv, small-k configs, `/tmp/p2_2c/`):
+  - regular FS run (config_gc1): `exit=0`, 47 s, model RData present,
+    nested CV AUC(mean) 0.707 (honest level), final-CV 0.789; no sentinel/banner
+    strings in stdout log or results txt.
+  - regular nofs run (config_linear, `-l`): `exit=0`, 8m50s,
+    `nofs_canary_group_final_svm_model.Rdata` present, final-CV AUC(mean) 0.875
+    (identical to the G2 baseline value); no sentinel/banner leakage.
+- **GC4a spot-check:** still red as expected pre-2d (`exit=1`,
+  `Error: object 'SVM_PERM_METHOD' not found`), and the failure path prints no
+  fs_failure/conflicting banner — failure mode unchanged by this batch.
+
+Deviations (continuing the D-n sequence; D8 reserved, not used):
+
+- **D-6 (harness execution, no code impact):** the trimmed GC6/GC7 copy run from
+  `/tmp` resolved its dirname-based `REPO` to `/`, giving `exit=127`
+  (train_class.sh not found). Fixed in the frozen copy only by pinning
+  `REPO` to the repo path; `run_canaries.sh` itself untouched. First attempt's
+  FAIL lines are invalidated by this and were re-run to the green results above.
+
+No code-level deviations from §4.2 / decision D1.
+
 _Pending. Record per-batch verification output, deviations (numbered D-n with justification), red baselines, and new findings here, per the Phase 1 document's §9 pattern._

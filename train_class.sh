@@ -215,27 +215,25 @@ rscript_display=`echo "${r_var[@]}"`
 if [ -f "${OUT_DIR}"/OUTPUT/Rplots.pdf ]; then
 	rm "${OUT_DIR}"/OUTPUT/Rplots.pdf
 fi
-# -- error handling --
-if [ $LFLAG -eq 1 ]; then
-	case "$rscript_display" in
-		fs_failure)
-			echo -e "${COLOUR_RED}\nERROR: CV-rRF-FS-SVM failed. Program terminated.${NO_COLOUR}\n\n" >&2
-			end_t=`date +%s`
-			tot=`hms $((end_t-start_t))`
-			echo -e "\nTotal run time: $tot\n"
-			exit 1
-			;;
-		conflicting_sampleid)
-			echo -e "${COLOUR_RED}\nERROR: Samples with shared sample IDs have different class labels. Program terminated.${NO_COLOUR}\n\n" >&2
-			end_t=`date +%s`
-			tot=`hms $((end_t-start_t))`
-			echo -e "\nTotal run time: $tot\n"
-			exit 1
-			;;
-		*)
-			# no error — proceed
-			;;
-	esac
+# -- error handling (line-grep over the captured R stdout; S-M9/N-P2-1 fix) --
+# conflicting_sampleid can be emitted in ALL modes (the nofs R scripts emit it
+# too), so this check is unconditional.
+if printf '%s\n' "$rscript_display" | grep -qx "conflicting_sampleid"; then
+	echo -e "${COLOUR_RED}\nERROR: Samples with shared sample IDs have different class labels. Program terminated.${NO_COLOUR}\n\n" >&2
+	end_t=`date +%s`
+	tot=`hms $((end_t-start_t))`
+	echo -e "\nTotal run time: $tot\n"
+	exit 1
+fi
+# fs_failure is only reachable from the FS R scripts (ml_svm.R / cv_ml_svm.R),
+# which run only when LFLAG=1 (FS mode; repo convention: 0=true, so LFLAG=1
+# means -l is off), matching the guard of the previous exact-match case block.
+if [ $LFLAG -eq 1 ] && printf '%s\n' "$rscript_display" | grep -qx "fs_failure"; then
+	echo -e "${COLOUR_RED}\nERROR: CV-rRF-FS-SVM failed. Program terminated. Try a larger uni_alpha value or run the command without -u or -k.${NO_COLOUR}\n\n" >&2
+	end_t=`date +%s`
+	tot=`hms $((end_t-start_t))`
+	echo -e "\nTotal run time: $tot\n"
+	exit 1
 fi
 # -- set up variables for output svm model file
 if [ $XFLAG -eq 0 ]; then

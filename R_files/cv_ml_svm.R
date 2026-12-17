@@ -201,8 +201,11 @@ if (input_n_total_features == 1) {
   )
   # output to the shell script BEFORE extracting from svm_nested_cv_fs, which
   # does not exist when the step failed (has to add \n so cat does not output
-  # partial end of line sign: %)
+  # partial end of line sign: %). The sentinel must reach stdout, so close the
+  # results sink before cat'ing it (S-M9 fix: previously the sentinel was cat'ed
+  # inside the sink and never reached the shell).
   if (!is.na(error_flag)) {
+    sink()
     cat(error_flag)
     quit()
   }
