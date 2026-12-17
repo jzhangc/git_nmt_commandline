@@ -337,7 +337,7 @@ sink()
 
 
 # ------ permutation test and plotting ------
-if (input_n_total_features == 1 && SVM_PERM_METHOD == "by_feature_per_y") {
+if (input_n_total_features == 1 && CONFIG_LIST$SVM_PERM_METHOD == "by_feature_per_y") {
   cat("WARNING: SVM_PERM_METHOD == 'by_feature_per_y' not valid with only one selected features. Set to 'by_y'.\n")
   CONFIG_LIST$SVM_PERM_METHOD <- "by_y"
 }
@@ -699,43 +699,59 @@ normdata_crosscv_training <- list(
   targets = data.frame(id = seq(nrow(training)), sample = training_sampleid),
   ArrayWeight = NULL
 )
-if (CONFIG_LIST$HTMAP_LAB_ROW) {
-  rbioarray_hcluster(
-    plotName = paste0(CONFIG_LIST$MAT_FILE_NO_EXT, "_hclust_nestedcv_training"),
-    fltlist = normdata_crosscv_training, n = "all",
-    fct = factor(svm_training$y, levels = unique(svm_training$y)),
-    ColSideCol = TRUE,
-    sampleName = normdata_crosscv_training$targets$sample,
-    genesymbolOnly = FALSE,
-    trace = "none", ctrlProbe = FALSE, rmControl = FALSE,
-    srtCol = CONFIG_LIST$RFFS_HTMAP_TEXTANGLE_COL, offsetCol = 0,
-    key.title = "", dataProbeVar = "pair",
-    cexCol = CONFIG_LIST$RFFS_HTMAP_TEXTSIZE_COL, cexRow = CONFIG_LIST$RFFS_HTMAP_TEXTSIZE_ROW,
-    keysize = CONFIG_LIST$RFFS_HTMAP_KEYSIZE,
-    key.xlab = CONFIG_LIST$RFFS_HTMAP_KEY_XLAB,
-    key.ylab = CONFIG_LIST$RFFS_HTMAP_KEY_YLAB,
-    plotWidth = CONFIG_LIST$RFFS_HTMAP_WIDTH, plotHeight = CONFIG_LIST$RFFS_HTMAP_HEIGHT,
-    margin = CONFIG_LIST$RFFS_HTMAP_MARGIN
-  )
-} else {
-  rbioarray_hcluster(
-    plotName = paste0(CONFIG_LIST$MAT_FILE_NO_EXT, "_hclust_nestedcv_training"),
-    fltlist = normdata_crosscv_training, n = "all",
-    fct = factor(svm_training$y, levels = unique(svm_training$y)),
-    ColSideCol = TRUE,
-    sampleName = normdata_crosscv_training$targets$sample,
-    genesymbolOnly = FALSE,
-    trace = "none", ctrlProbe = FALSE, rmControl = FALSE,
-    srtCol = CONFIG_LIST$RFFS_HTMAP_TEXTANGLE_COL, offsetCol = 0,
-    key.title = "", dataProbeVar = "pair", labRow = FALSE,
-    cexCol = CONFIG_LIST$RFFS_HTMAP_TEXTSIZE_COL, cexRow = CONFIG_LIST$RFFS_HTMAP_TEXTSIZE_ROW,
-    keysize = CONFIG_LIST$RFFS_HTMAP_KEYSIZE,
-    key.xlab = CONFIG_LIST$RFFS_HTMAP_KEY_XLAB,
-    key.ylab = CONFIG_LIST$RFFS_HTMAP_KEY_YLAB,
-    plotWidth = CONFIG_LIST$RFFS_HTMAP_WIDTH, plotHeight = CONFIG_LIST$RFFS_HTMAP_HEIGHT,
-    margin = CONFIG_LIST$RFFS_HTMAP_MARGIN
-  )
-}
+# guard: with a single feature svm_training[, -1] drops to a vector and the
+# heatmap degenerates; mirror the all-data block's tryCatch so the run skips
+# the plot instead of halting (new single-feature blocker, Phase 1 batch 1d)
+sink(file = paste0(CONFIG_LIST$MAT_FILE_NO_EXT, "_svm_results.txt"), append = TRUE)
+tryCatch(
+  {
+    if (CONFIG_LIST$HTMAP_LAB_ROW) {
+      rbioarray_hcluster(
+        plotName = paste0(CONFIG_LIST$MAT_FILE_NO_EXT, "_hclust_nestedcv_training"),
+        fltlist = normdata_crosscv_training, n = "all",
+        fct = factor(svm_training$y, levels = unique(svm_training$y)),
+        ColSideCol = TRUE,
+        sampleName = normdata_crosscv_training$targets$sample,
+        genesymbolOnly = FALSE,
+        trace = "none", ctrlProbe = FALSE, rmControl = FALSE,
+        srtCol = CONFIG_LIST$RFFS_HTMAP_TEXTANGLE_COL, offsetCol = 0,
+        key.title = "", dataProbeVar = "pair",
+        cexCol = CONFIG_LIST$RFFS_HTMAP_TEXTSIZE_COL, cexRow = CONFIG_LIST$RFFS_HTMAP_TEXTSIZE_ROW,
+        keysize = CONFIG_LIST$RFFS_HTMAP_KEYSIZE,
+        key.xlab = CONFIG_LIST$RFFS_HTMAP_KEY_XLAB,
+        key.ylab = CONFIG_LIST$RFFS_HTMAP_KEY_YLAB,
+        plotWidth = CONFIG_LIST$RFFS_HTMAP_WIDTH, plotHeight = CONFIG_LIST$RFFS_HTMAP_HEIGHT,
+        margin = CONFIG_LIST$RFFS_HTMAP_MARGIN
+      )
+    } else {
+      rbioarray_hcluster(
+        plotName = paste0(CONFIG_LIST$MAT_FILE_NO_EXT, "_hclust_nestedcv_training"),
+        fltlist = normdata_crosscv_training, n = "all",
+        fct = factor(svm_training$y, levels = unique(svm_training$y)),
+        ColSideCol = TRUE,
+        sampleName = normdata_crosscv_training$targets$sample,
+        genesymbolOnly = FALSE,
+        trace = "none", ctrlProbe = FALSE, rmControl = FALSE,
+        srtCol = CONFIG_LIST$RFFS_HTMAP_TEXTANGLE_COL, offsetCol = 0,
+        key.title = "", dataProbeVar = "pair", labRow = FALSE,
+        cexCol = CONFIG_LIST$RFFS_HTMAP_TEXTSIZE_COL, cexRow = CONFIG_LIST$RFFS_HTMAP_TEXTSIZE_ROW,
+        keysize = CONFIG_LIST$RFFS_HTMAP_KEYSIZE,
+        key.xlab = CONFIG_LIST$RFFS_HTMAP_KEY_XLAB,
+        key.ylab = CONFIG_LIST$RFFS_HTMAP_KEY_YLAB,
+        plotWidth = CONFIG_LIST$RFFS_HTMAP_WIDTH, plotHeight = CONFIG_LIST$RFFS_HTMAP_HEIGHT,
+        margin = CONFIG_LIST$RFFS_HTMAP_MARGIN
+      )
+    }
+    cat("No hclust error\n")
+  },
+  error = function(e) {
+    cat(paste0("ERROR: hclustering failed. skipped.\n", "\tRef error message: ", e, "\n"))
+  },
+  warning = function(w) {
+    cat(paste0("WARNING: hclustering warning generated.\n", "\tRef warning message: ", w, "\n"))
+  }
+)
+sink()
 
 # ------ clean up the mess and export ------
 ## variables for display
@@ -751,11 +767,15 @@ test_summary <- foreach(i = 1:length(levels(test_y)), .combine = "c") %do%
   paste0(levels(test_y)[i], "(", summary(test_y)[i], ")")
 
 ## FS count plot
-rbioUtil_fscount_plot(svm_nested_cv_fs,
-  export.name = paste0(CONFIG_LIST$MAT_FILE_NO_EXT),
-  plot.yLabelSize = 20, plot.xLabelSize = 20,
-  plot.Width = 170, plot.Height = 150
-)
+# guard: single-feature mode sets svm_nested_cv_fs to NULL and rbioUtil_fscount_plot
+# hard-stops on NULL (M-F7/R-H6 fix, Phase 1 batch 1d)
+if (!is.null(svm_nested_cv_fs)) {
+  rbioUtil_fscount_plot(svm_nested_cv_fs,
+    export.name = paste0(CONFIG_LIST$MAT_FILE_NO_EXT),
+    plot.yLabelSize = 20, plot.xLabelSize = 20,
+    plot.Width = 170, plot.Height = 150
+  )
+}
 
 ## export to results files if needed
 write.csv(file = "ml_training.csv", training, row.names = FALSE)

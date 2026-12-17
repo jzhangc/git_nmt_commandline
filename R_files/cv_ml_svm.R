@@ -155,6 +155,13 @@ if (input_n_total_features == 1) {
   cat("WARNING: input data for ML only has one feature. No need for nested CV-rRF-FS-SVM analysis")
   svm_rf_selected_features <- names(ml_dfm[, !names(ml_dfm) %in% "y", drop = FALSE])
   rffs_selected_dfm <- ml_dfm
+  # initialize objects that the multi-feature path creates later, so the final
+  # save() below does not fail on missing objects (R-H2 fix, Phase 1 batch 1d;
+  # mirrors ml_svm.R)
+  svm_nested_cv_fs <- NULL
+  rffs_nested_cv_auc <- NA
+  final_cv_auc <- NA
+  svm_m_training_svm_roc_auc <- NA
 } else {
   tryCatch(
     {
@@ -250,6 +257,10 @@ sink()
 # In CV-only mode the whole dataset is the training set of the final model, so
 # fitting the transform on all data here is not a leak for the final artifact
 # (the reported nested-CV numbers above used per-fold transforms instead).
+# pre-initialize so the unconditional save() below never fails on it when both
+# transform flags are FALSE (R-H3 fix, Phase 1 batch 1d; the cv_ml_svm_nofs.R
+# half is deferred to Phase 2 batch 2d per the fix plan §3.1)
+dat_transform_param <- NULL
 if (isTRUE(tr$minmax) || isTRUE(tr$zscore)) {
   feat_all <- setdiff(names(ml_dfm), c("sampleid", "y"))
   res_g <- fit_dat_transform(ml_dfm[, feat_all, drop = FALSE], minmax = tr$minmax, zscore = tr$zscore)
@@ -621,11 +632,15 @@ orignal_y_summary <- foreach(i = 1:length(levels(orignal_y)), .combine = "c") %d
   paste0(levels(orignal_y)[i], "(", summary(orignal_y)[i], ")")
 
 ## FS count plot
-rbioUtil_fscount_plot(svm_nested_cv_fs,
-  export.name = paste0("cv_only_", CONFIG_LIST$MAT_FILE_NO_EXT),
-  plot.yLabelSize = 20, plot.xLabelSize = 20,
-  plot.Width = 170, plot.Height = 150
-)
+# guard: single-feature mode sets svm_nested_cv_fs to NULL and rbioUtil_fscount_plot
+# hard-stops on NULL (M-F7/R-H6 fix, Phase 1 batch 1d)
+if (!is.null(svm_nested_cv_fs)) {
+  rbioUtil_fscount_plot(svm_nested_cv_fs,
+    export.name = paste0("cv_only_", CONFIG_LIST$MAT_FILE_NO_EXT),
+    plot.yLabelSize = 20, plot.xLabelSize = 20,
+    plot.Width = 170, plot.Height = 150
+  )
+}
 
 ## export to results files if needed
 svm_training <- ml_dfm[, c("y", svm_rf_selected_features)]

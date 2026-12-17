@@ -62,9 +62,13 @@ if (!all(contrast_group_names  %in% sample_group_names)) {
 
 # ------ process the file with the mata data ------
 # group <- sample_group
-raw_sample_dfm <- data.frame(sampleid = sampleid, y = sample_group, raw_csv[, !names(raw_csv) %in% c(DAT_PROCESS_CONFIG$SAMPLEID_VAR, DAT_PROCESS_CONFIG$GROUP_VAR)], row.names = NULL)
-names(raw_sample_dfm)[-c(1:2)] <- names(raw_csv[, !names(raw_csv) %in% c(DAT_PROCESS_CONFIG$SAMPLEID_VAR, DAT_PROCESS_CONFIG$GROUP_VAR)])
-feature_dat <- raw_sample_dfm[, -c(1:2)]
+# single-column inputs drop to a vector without drop=FALSE, which made the
+# names() replacement below fail with "replacement has length zero"
+# (new blocker found by the Phase 1 P4 smoke; fix approved for batch 1d)
+feat_cols <- setdiff(names(raw_csv), c(DAT_PROCESS_CONFIG$SAMPLEID_VAR, DAT_PROCESS_CONFIG$GROUP_VAR))
+raw_sample_dfm <- data.frame(sampleid = sampleid, y = sample_group, raw_csv[, feat_cols, drop = FALSE], row.names = NULL)
+names(raw_sample_dfm)[-c(1:2)] <- names(raw_csv[, feat_cols, drop = FALSE])
+feature_dat <- raw_sample_dfm[, -c(1:2), drop = FALSE]
 id_dat <- raw_sample_dfm[, c(1:2)]
 # -- free memory --
 rm(raw_csv)
