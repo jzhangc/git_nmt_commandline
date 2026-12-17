@@ -305,14 +305,19 @@ if (input_n_total_features == 1) {
 training_sampleid <- training$sampleid
 
 # -- modelling --
+# sampleIds (M-F1): group-aware inner tuning CV and internal-CV accuracy when
+# rows share a sampleid (no-op when every id is unique). n_cores (D8): e1071mc
+# ignores sampleIds when n_cores <= 1, so force >= 2 cores only when repeated
+# sampleids exist; the unique-id path stays byte-identical.
 svm_m <- rbioClass_svm(
   x = svm_training[, -1, drop = FALSE], y = factor(svm_training$y, levels = unique(svm_training$y)),
+  sampleIds = training_sampleid,
   center.scale = CONFIG_LIST$SVM_CV_CENTRE_SCALE, kernel = CONFIG_LIST$SVM_CV_KERNEL,
   svm.cross.k = CONFIG_LIST$SVM_CROSS_K,
   tune.method = CONFIG_LIST$SVM_CV_TUNE_METHOD,
   tune.cross.k = CONFIG_LIST$SVM_TUNE_CROSS_K,
   tune.boot.n = CONFIG_LIST$SVM_TUNE_BOOT_N,
-  n_cores = CORES,
+  n_cores = if (has_repeated_sampleid) max(as.integer(CORES), 2L) else CORES,
   verbose = FALSE
 )
 
@@ -343,6 +348,17 @@ sink()
 if (input_n_total_features == 1 && CONFIG_LIST$SVM_PERM_METHOD == "by_feature_per_y") {
   cat("WARNING: SVM_PERM_METHOD == 'by_feature_per_y' not valid with only one selected features. Set to 'by_y'.\n")
   CONFIG_LIST$SVM_PERM_METHOD <- "by_y"
+}
+
+# B-N5 (D4) / D3: document the two non-group-aware paths when repeated sampleids
+# exist (perm refits are row-level in RBioFS; bootstrap tuning cannot group)
+if (has_repeated_sampleid) {
+  sink(paste0(CONFIG_LIST$MAT_FILE_NO_EXT, "_svm_results.txt"), append = TRUE)
+  cat("WARNING: repeated sampleids detected; rbioClass_svm_perm refits are row-level (RBioFS limitation), the permutation p-value is not group-aware.\n")
+  if (tolower(CONFIG_LIST$SVM_CV_TUNE_METHOD) != "cross") {
+    cat("WARNING: repeated sampleids detected with tune.method != 'cross'; bootstrap tuning cannot be group-aware, so the tuned internal accuracy may be optimistic.\n")
+  }
+  sink()
 }
 
 rbioClass_svm_perm(

@@ -108,9 +108,10 @@ done
 # + B-N6; GC4a: 2d/B-N3, GC4b: 2f/R-H5; GC5: 2g/B-N11; GC6: 2c/S-M9;
 # GC7: 2c/S-M9 + N-P2-1). Recorded red baselines: session addendum §10 of the
 # plan doc.
-# EXCEPTION: GC1 is BLOCKED (evidence-only, not verdict-gated) — see its
-# block below and the plan addendum: the single-core e1071mc path ignores
-# sampleIds, so the planned fix cannot move the metric it asserts on.
+# NOTE: GC1 was wired evidence-only (BLOCKED) at Step 0 because the single-core
+# e1071mc path ignores sampleIds; batch 2a re-enabled its verdict via the D8
+# n_cores force (final-model fits pass sampleIds and force n_cores >= 2 when
+# repeated sampleids exist).
 #
 # set -e handling: unlike the entries above, the GC runners tolerate a nonzero
 # train_class.sh exit and each assertion records a PASS/FAIL verdict; the
@@ -140,23 +141,35 @@ run_gc() { # $1=dir  rest=train_class.sh flags; records exit code, never aborts
 results_txt() { ls "$1/OUTPUT/"*_svm_results.txt 2>/dev/null | head -1; }
 
 echo
-echo "=== GC1 gc_group_tuning (M-F1) — BLOCKED: evidence-only, not verdict-gated ==="
-echo "Reason: on the pre-fix tree the observed internal-CV accuracy was 0.84375"
-echo "(already < 0.85), not the predicted ~1.0, because nested FS keeps only 3"
-echo "collision-prone fingerprint bits (F_fp02/F_fp03/F_fp04), diluting the"
-echo "memorization signal. And post-fix, e1071mc's single-core path (the"
-echo "pipeline default: PSETTING=FALSE -> n_cores=1) ignores sampleIds in both"
-echo "tune_mc and svm_mc.default, so passing sampleIds cannot move tot.accuracy"
-echo "either (verified: manual group-aware CV gives ~0.78 vs package's 0.98 on"
-echo "the same data when the group path is skipped). GC1 therefore cannot"
-echo "demonstrate a red->green transition as specified. Needs a plan revision:"
-echo "force n_cores>1 whenever sampleIds are passed, or run this canary with"
-echo "the parallel flag. See the plan doc addendum."
+echo "=== GC1 gc_group_tuning (M-F1 + D8: final-model internal CV must be group-aware) ==="
 run_gc gc1_group_tuning \
   -i "$CAN/canary_data/canary_group.csv" -s subjectid -g groupid -c "TC-HC" \
   -m "$CAN/canary_data/config_gc1"
+# honesty assertion: internal-CV accuracy at the group level (< 0.85), not the
+# fingerprint-memorization level (~1.0). Pre-fix evidence-only run measured
+# 0.84375 (FS on keeps only 3 collision-prone fingerprint bits, diluting
+# row-level memorization), so the threshold is the honest-level bound, not the
+# Step 0 prediction. Accuracy line goes to STDOUT (deviation D-5), not the
+# results txt.
 acc="$(grep -m1 'Total internal cross-validation accuracy:' "$OUT/gc1_group_tuning_stdout.log" | awk '{print $NF}')"
-echo "GC BLOCKED GC1: run exit=$GC_LAST_RC, internal-CV accuracy=${acc:-<none>} (pre-fix row-level; honest group level ~0.78-0.85)"
+m1="$OUT/gc1_group_tuning/OUTPUT/canary_group_final_svm_model.Rdata"
+if [ $GC_LAST_RC -ne 0 ] || [ ! -f "$m1" ]; then
+  gc_verdict GC1 1 "run exit=$GC_LAST_RC, model RData present: $([ -f "$m1" ] && echo yes || echo no)"
+elif [ -z "$acc" ] || ! awk -v a="$acc" 'BEGIN{exit !(a < 0.85)}'; then
+  gc_verdict GC1 1 "internal-CV accuracy=${acc:-<none>} not at the honest group level (< 0.85): row-level tuning memorizes the subject fingerprint"
+else
+  # fix-engagement sanity checks (M-F1 + D8): sampleIds reached the package and
+  # the n_cores force engaged (e1071mc ignores sampleIds when n_cores <= 1)
+  gc1_msg="$(Rscript -e '
+    e <- new.env(); load(commandArgs(TRUE)[1], envir = e)
+    sids <- e$svm_m$sampleIds
+    if (is.null(sids)) stop("svm_m$sampleIds is NULL: sampleIds did not reach rbioClass_svm")
+    ncores <- e$svm_m$n_cores
+    if (is.null(ncores) || ncores < 2L)
+      stop("svm_m$n_cores = ", format(ncores), ": D8 n_cores force did not engage on the repeated-id canary")
+  ' "$m1" 2>&1)" && gc1_ok=0 || gc1_ok=1
+  gc_verdict GC1 "$gc1_ok" "${gc1_msg:-fix-engagement check failed with no message}"
+fi
 
 echo
 echo "=== GC2 gc_raw_nested_cv (M-F2: regular-mode nested CV must receive raw data) ==="

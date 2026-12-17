@@ -427,4 +427,91 @@ Deviations (continuing the D-n sequence; D8 reserved, not used):
 
 No code-level deviations from §4.2 / decision D1.
 
+### 2026-12-17 — Batch 2a execution (incl. D8) (post-fix tree, base c67aa89)
+
+Scope: M-F1 (sampleIds into the four final-model `rbioClass_svm()` fits), B-N5
+warning per D4, D3 boot-tuning warning, D8 n_cores extension, GC1 verdict
+re-enabled. Files: `ml_svm.R`, `ml_svm_nofs.R`, `cv_ml_svm.R`,
+`cv_ml_svm_nofs.R`, `run_canaries.sh`.
+
+**D8 record (approved orchestrator decision, user-signed 2026-12-17).** In the
+four final-model `rbioClass_svm()` calls, when repeated sampleids exist, force
+`n_cores = max(as.integer(CORES), 2L)` instead of bare `CORES`. Evidence for the
+need: e1071mc's `svm_mc.default` takes the plain `svm.default(cross=...)` branch
+whenever `n_cores <= 1`, dropping `sampleIds` entirely (Step 0 blocker note:
+package reported 0.977 vs manual group CV 0.776 on identical data), so without
+the force the M-F1 fix is inert on the default single-core path (PSETTING=FALSE
+→ CORES=1). Re-verified in the installed source today: `svm_mc.default` branches
+on `cross <= 0L || n_cores <= 1L`; the parallel branch routes through
+`.svm_mc_cross_validate` (mclapply + `.svm_mc_assign_folds(..., sampleIds)`);
+`tune_mc` forwards `tunecontrol$sampleIds` in both branches. The force applies
+only when `has_repeated_sampleid`; the unique-id path passes bare `CORES`
+(unchanged). Cost is minimal (`.svm_mc_run_train` only sets BLAS threads;
+`.svm_mc_cross_validate` uses mclapply). `has_repeated_sampleid` already existed
+in `ml_svm.R`/`ml_svm_nofs.R`; added to the two cv scripts (same one-liner,
+computed on `ml_dfm` right after load).
+
+Code changes: `sampleIds` passed in all four final-model fits (`training_sampleid`
+for the regular twins' train split; `ml_dfm$sampleid` for the cv twins' whole
+dataset — both row-aligned with the fit matrix; the package validates
+length == nrow(x) and errors loudly on misalignment). B-N5/D4 and D3 warning
+blocks cat one/two lines into the results file before each
+`rbioClass_svm_perm(...)` call when repeated sampleids exist (perm refits
+row-level; bootstrap tuning not group-aware). GC1 rewired from evidence-only
+BLOCKED to verdict-gated: exit 0 + model RData + stdout internal-CV accuracy
+< 0.85 (deviation D-5 target) + fix-engagement checks (`svm_m$sampleIds`
+non-NULL, `svm_m$n_cores >= 2`).
+
+Verification:
+
+- `bash -n run_canaries.sh` clean; `parse()` clean on all four R files.
+- **GC1 GREEN** (frozen trimmed harness, `/tmp/p2_2a/`): `exit=0`,
+  `GC PASS GC1`, harness exit 0. Internal-CV accuracy **0.75** (honest group
+  level, < 0.85; pre-fix evidence-only run measured 0.84375, and row-level
+  `-l`-like input reaches 1.0). Fix-engagement: `svm_m$sampleIds` non-NULL
+  (length 128 = train split), `svm_m$n_cores = 2` while stdout shows
+  `Parallel computing: OFF` — the D8 force demonstrably engaged.
+  `tot.accuracy` 75 (vs the inflated row-level values in Step 0's evidence).
+- **B-N5 warning present** in GC1 and G2-spot results txt (1 line each; the D3
+  boot warning correctly did not fire — both configs use
+  `svm_cv_tune_method="cross"`).
+- **G2-style nofs spot-check** (canary_group.csv, `-l`, config_linear,
+  `/tmp/p2_2a/g2spot`): `exit=0`, 9m15s, `nofs_canary_group_final_svm_model.Rdata`
+  present, `svm_m$sampleIds` length 128, `n_cores=2`. Final-CV AUC(mean) 0.775
+  vs the 0.875 pre-fix baseline: expected consequence of M-F1 (the tuned
+  cost/gamma now come from group-aware tuning, so the model differs); G2's
+  harness entry is exit-gated and stays green.
+- **G1 (CV-only canary)** (no `-m`, default config, `/tmp/p2_2a/g1`): `exit=0`,
+  nested-CV AUC(mean) **0.65 — identical to the pre-fix baseline** (G1's gated
+  metric), `Group-aware CV folds: ON (160 sample IDs, 40 unique)`,
+  `svm_m$sampleIds` length 160, `n_cores=2`, `tot.accuracy` 0.675. Observed
+  shift: final-CV AUC(mean) 0.775 → 0.95. Cause is RNG/fold-assignment
+  variance, not a code-path regression: batch 2a touches nothing that feeds
+  `group_aware_svm_cv` except the RNG state (nested CV — including feature
+  selection — completes before the final fit; the D8 multi-core tuning branch
+  consumes RNG differently, so `make_cv_folds` draws different folds). Probe:
+  `group_aware_svm_cv` re-run standalone on the G1 feature frame (14 selected
+  fingerprint bits, minmax=TRUE, k=10) at seeds 101/102/103 gave mean accuracy
+  0.775/0.725/0.600 (fold variance), and a subject-level label-permuted NULL
+  gave 0.575/0.475 (chance) — the estimator itself stays honest. Recorded as a
+  variance observation, not a defect; the final-CV value on this canary is
+  fold-draw dependent and was never verdict-gated.
+
+Deviations (continuing the D-n sequence; decision number D8 is the
+orchestrator-reserved label for the n_cores extension above, distinct from the
+D-n deviation sequence):
+
+- **D-7 (warning placement):** the plan said the B-N5/D3 warnings could go
+  "inside the surrounding sink", but in all four scripts the perm call sits
+  outside any open sink (the CV-modelling sink closes before the permutation
+  section). Implemented as a short `sink(append)/cat/sink()` block immediately
+  before each `rbioClass_svm_perm(...)` call, guarded by `has_repeated_sampleid`,
+  writing into the results file — same destination and semantics as specified.
+- **D-8 (GC1 verdict composition):** the GC1 verdict asserts the honest-level
+  threshold (< 0.85) AND the fix-engagement checks (`sampleIds` non-NULL,
+  `n_cores >= 2`) in one entry, so a future regression that silently drops
+  `sampleIds` or the D8 force fails the canary even if the accuracy threshold
+  happens to hold. No assertion was weakened relative to the Step 0
+  recommendation.
+
 _Pending. Record per-batch verification output, deviations (numbered D-n with justification), red baselines, and new findings here, per the Phase 1 document's §9 pattern._
