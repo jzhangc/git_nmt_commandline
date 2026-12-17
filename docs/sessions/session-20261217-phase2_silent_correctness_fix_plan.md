@@ -514,7 +514,7 @@ D-n deviation sequence):
   happens to hold. No assertion was weakened relative to the Step 0
   recommendation.
 
-### 2026-12-17 — Batch 2b execution (blocker resolved via D-9; see repair record below)
+### 2026-12-17 — Batch 2b execution
 
 Scope: M-F2/R-M16 per D5 in `ml_svm.R` only. **Status history:** the code
 change was verified to the limit of its scope but initially left uncommitted —
@@ -585,9 +585,26 @@ orchestrator decision. Adding `on_fold_error="skip"` in `ml_svm.R` was
 rejected: it would weaken nested-CV semantics (folds silently dropped) to
 paper over a canary-data defect.
 
-Deviations: none in code. Execution deviation: batch left uncommitted per the
-stop-and-report rule (the §3 commit-map entry for 2b is pending the canary
-decision).
+**Post-repair verification (after D-9 repair commit `2580eb5`, with the 2b
+code in place):** frozen GC1+GC2 harness, fresh OUT (`/tmp/p2_2b/runs2`),
+harness exit 0, "All GC canaries passed.":
+
+- **GC2 GREEN:** exit=0, `canary_gc2_final_svm_model.Rdata` present, nested-CV
+  AUC(mean) **0.644** (honest level, below the 0.95 assertion ceiling),
+  final-CV 0.829, internal-CV accuracy 0.78, zero
+  `fs_failure`/banner/`non-finite` strings in stdout or results txt;
+  in-fold screening selected the planted signal features (F_s1, F_s3).
+- **GC1 re-check GREEN:** exit=0, internal-CV accuracy 0.75, nested-CV
+  AUC(mean) 0.707, final-CV 0.725, model RData present. The GC1 entry is
+  itself a fresh regular FS run on `canary_group.csv` with the small-k
+  `config_gc1` under a fresh `-o`, satisfying the §4.4 regular-FS item.
+- Red→green transition for GC2 is now demonstrated end-to-end on the repaired
+  data: pre-fix red (gate trip, `2580eb5` addendum) → post-fix green.
+
+Deviations: none in code. Execution history: the batch was initially held
+uncommitted per the stop-and-report rule pending the canary decision; the
+orchestrator approved repair option (a) (D-9 below), the canary repair was
+committed first, and 2b then committed on top.
 
 ### 2026-12-17 — GC2 canary data repair (D-9, orchestrator-approved option (a))
 

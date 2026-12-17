@@ -208,14 +208,22 @@ if (input_n_total_features == 1) {
 } else {
   tryCatch(
     {
+      # M-F2/R-M16 (D5): the nested CV receives the RAW training matrix with
+      # explicit transform flags, mirroring cv_ml_svm.R: the package fits the
+      # minmax/zscore transform per outer fold on the fold's training rows only
+      # (and its in-fold log2(x+2) screening runs on raw values, its intended
+      # input). SVM_CV_CENTRE_SCALE is inert for this call in regular mode,
+      # matching the CV-only twin's behavior. sampleIds keep the training-split
+      # sampleid groups intact (row-aligned with training_raw).
       svm_nested_cv_fs <- rbioClass_svm_ncv_fs_v3(
-        x = training[, !colnames(training) %in% c("sampleid", "y")],
-        y = factor(training$y, levels = unique(training$y)),
-        sampleIds = training$sampleid,
+        x = training_raw[, !colnames(training_raw) %in% c("sampleid", "y")],
+        y = factor(training_raw$y, levels = unique(training_raw$y)),
+        sampleIds = training_raw$sampleid,
         univariate.fs = CONFIG_LIST$CVUNI, uni.log2trans = CONFIG_LIST$LOG2_TRANS,
         uni.fdr = CONFIG_LIST$UNI_FDR, uni.alpha = CONFIG_LIST$UNI_ALPHA,
         uni.contrast = CONFIG_LIST$CONTRAST,
-        center.scale = CONFIG_LIST$SVM_CV_CENTRE_SCALE,
+        center.scale = isTRUE(tr$minmax) || isTRUE(tr$zscore),
+        zscore = isTRUE(tr$zscore), minmax = isTRUE(tr$minmax),
         kernel = CONFIG_LIST$SVM_CV_KERNEL,
         cross.k = CONFIG_LIST$SVM_CV_CROSS_K,
         tune.method = CONFIG_LIST$SVM_CV_TUNE_METHOD,
