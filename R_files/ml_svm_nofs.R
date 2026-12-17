@@ -248,7 +248,7 @@ svm_m_cv <- group_aware_svm_cv(
 sink()
 
 # permutation test and plotting
-if (input_n_total_features == 1 && SVM_PERM_METHOD == "by_feature_per_y") {
+if (input_n_total_features == 1 && CONFIG_LIST$SVM_PERM_METHOD == "by_feature_per_y") {
   cat("WARNING: SVM_PERM_METHOD == 'by_feature_per_y' not valid with only one selected features. Set to 'by_y'.\n")
   CONFIG_LIST$SVM_PERM_METHOD <- "by_y"
 }
@@ -290,7 +290,17 @@ svm_m_perm
 sink()
 
 # ------ ROC-AUC ------
+# R-M4/M-F8: pre-initialize the save()-list objects below so a failed ROC block
+# (now guarded, R-M3) cannot leave them undefined before save()
+final_cv_auc <- NA
+svm_m_training_svm_roc_auc <- NA
+svm_m_test_svm_roc_auc <- NA
 sink(file = paste0(CONFIG_LIST$MAT_FILE_NO_EXT, "_svm_results.txt"), append = TRUE)
+# R-M3: guard the ROC block; the handler cats into the results txt (the sink is
+# still open when the handler runs) and the sink() below always closes it, so
+# no sink leaks and the model still saves
+tryCatch(
+  {
 cat("\n\n------ ROC-AUC results display ------\n")
 cat("-- On final CV models --\n")
 # cv roc-auc
@@ -328,7 +338,7 @@ for (i in 1:length(final_cv_auc)) {
       },
       error = function(e) {
         cat("ERROR: svm_m_cv_svm_cv_roc_auc[[", j, "]] not found. Skip to next.\n")
-        out[j] <- NA
+        out[j] <<- NA
       }
     )
   }
@@ -353,8 +363,8 @@ for (i in 1:length(svm_m_cv_svm_cv_roc_auc)) { # set up group names for display
 names(final_cv_auc) <- final_cv_names
 
 for (i in 1:length(final_cv_auc)) {
-  cat(paste0("Final CV ", names(final_cv_auc)[i], " AUC(mean): ", mean(final_cv_auc[[i]]), "\n"))
-  cat(paste0("Final CV ", names(final_cv_auc)[i], " AUC(SD): ", sd(final_cv_auc[[i]]), "\n"))
+  cat(paste0("Final CV ", names(final_cv_auc)[i], " AUC(mean): ", mean(final_cv_auc[[i]], na.rm = TRUE), "\n"))
+  cat(paste0("Final CV ", names(final_cv_auc)[i], " AUC(SD): ", sd(final_cv_auc[[i]], na.rm = TRUE), "\n"))
 }
 cat("\n-- On training data --\n")
 rbioClass_svm_roc_auc(
@@ -385,6 +395,9 @@ rbioClass_svm_roc_auc(
   plot.yTickLblSize = CONFIG_LIST$SVM_ROC_Y_TICK_LABEL_SIZE,
   plot.Width = CONFIG_LIST$SVM_ROC_WIDTH, plot.Height = CONFIG_LIST$SVM_ROC_HEIGHT,
   verbose = FALSE
+)
+  },
+  error = function(e) cat(paste0("ROC-AUC results display generated error(s)\n", "\tRef error message: ", e, "\n"))
 )
 sink()
 

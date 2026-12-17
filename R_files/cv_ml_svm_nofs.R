@@ -151,6 +151,10 @@ svm_rf_selected_features <- names(ml_dfm[, !names(ml_dfm) %in% c("sampleid", "y"
 # stored in dat_transform_param and applied to new data at prediction time.
 tr <- load_dat_process_config(RES_OUT_DIR, CONFIG_LIST$MAT_FILE_NO_EXT)
 ml_dfm_raw <- ml_dfm # raw copy kept for the group-aware final CV estimate
+# pre-initialize so the unconditional save() below never fails on it when both
+# transform flags are FALSE (R-H3 fix pattern; mirrors cv_ml_svm.R, this half
+# was deferred to Phase 2 batch 2d)
+dat_transform_param <- NULL
 
 # ------ SVM modelling ------
 # -- whole-dataset transform (CV-only mode; all data = final model training set) --
@@ -245,7 +249,16 @@ svm_m_perm
 sink()
 
 # ------ ROC-AUC ------
+# R-M4/M-F8: pre-initialize the save()-list objects below so a failed ROC block
+# (now guarded, R-M3) cannot leave them undefined before save()
+final_cv_auc <- NA
+svm_m_training_svm_roc_auc <- NA
 sink(file = paste0(CONFIG_LIST$MAT_FILE_NO_EXT, "_svm_results.txt"), append = TRUE)
+# R-M3: guard the ROC block; the handler cats into the results txt (the sink is
+# still open when the handler runs) and the sink() below always closes it, so
+# no sink leaks and the model still saves
+tryCatch(
+  {
 cat("\n\n------ ROC-AUC results display ------\n")
 cat("-- On final CV models --\n")
 # cv roc-auc
@@ -279,7 +292,7 @@ for (i in 1:length(final_cv_auc)) {
       },
       error = function(e) {
         cat(paste0("ERROR: svm_m_cv_svm_cv_roc_auc[[", j, "]] not found. Skip to next.\n", "\tRef error message: ", e))
-        out[j] <- NA
+        out[j] <<- NA
       }
     )
   }
@@ -304,8 +317,8 @@ for (i in 1:length(svm_m_cv_svm_cv_roc_auc)) { # set up group names for display
 names(final_cv_auc) <- final_cv_names
 
 for (i in 1:length(final_cv_auc)) {
-  cat(paste0("Final CV ", names(final_cv_auc)[i], " AUC(mean): ", mean(final_cv_auc[[i]]), "\n"))
-  cat(paste0("Final CV ", names(final_cv_auc)[i], " AUC(SD): ", sd(final_cv_auc[[i]]), "\n"))
+  cat(paste0("Final CV ", names(final_cv_auc)[i], " AUC(mean): ", mean(final_cv_auc[[i]], na.rm = TRUE), "\n"))
+  cat(paste0("Final CV ", names(final_cv_auc)[i], " AUC(SD): ", sd(final_cv_auc[[i]], na.rm = TRUE), "\n"))
 }
 cat("\n-- On training data --\n")
 rbioClass_svm_roc_auc(
@@ -317,6 +330,9 @@ rbioClass_svm_roc_auc(
   plot.yLabelSize = CONFIG_LIST$SVM_ROC_Y_LABEL_SIZE, plot.yTickLblSize = CONFIG_LIST$SVM_ROC_Y_TICK_LABEL_SIZE,
   plot.Width = CONFIG_LIST$SVM_ROC_WIDTH, plot.Height = CONFIG_LIST$SVM_ROC_HEIGHT,
   verbose = FALSE
+)
+  },
+  error = function(e) cat(paste0("ROC-AUC results display generated error(s)\n", "\tRef error message: ", e, "\n"))
 )
 sink()
 

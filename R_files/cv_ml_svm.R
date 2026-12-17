@@ -369,6 +369,12 @@ if (input_n_total_features == 1) {
   cat("WARNING: no need for ROC for CV-rRF-FS-SVM models with only one input feature.\n")
 } else {
   cat("-- On CV-SVM-rRF-FS (nested) models --\n")
+  # R-M4/M-F8: pre-initialize the save()-list objects so a failed ROC block
+  # cannot leave them undefined before save() (the single-feature branch above
+  # already does this); overwritten on the success paths
+  rffs_nested_cv_auc <- NA
+  final_cv_auc <- NA
+  svm_m_training_svm_roc_auc <- NA
   tryCatch(
     # nested cv roc-auc
     rbioClass_svm_cv_roc_auc(svm_nested_cv_fs,
@@ -410,8 +416,8 @@ if (input_n_total_features == 1) {
       }
       names(rffs_nested_cv_auc) <- nested_cv_names
       for (i in 1:length(rffs_nested_cv_auc)) {
-        cat(paste0("CV-SVM-rRF-FS ", names(rffs_nested_cv_auc)[i], " AUC(mean): ", mean(rffs_nested_cv_auc[[i]]), "\n"))
-        cat(paste0("CV-SVM-rRF-FS ", names(rffs_nested_cv_auc)[i], " AUC(SD): ", sd(rffs_nested_cv_auc[[i]]), "\n"))
+        cat(paste0("CV-SVM-rRF-FS ", names(rffs_nested_cv_auc)[i], " AUC(mean): ", mean(rffs_nested_cv_auc[[i]], na.rm = TRUE), "\n"))
+        cat(paste0("CV-SVM-rRF-FS ", names(rffs_nested_cv_auc)[i], " AUC(SD): ", sd(rffs_nested_cv_auc[[i]], na.rm = TRUE), "\n"))
       }
 
       # nested cv mean roc-auc
@@ -492,8 +498,8 @@ if (input_n_total_features == 1) {
         if (any(is.na(final_cv_auc[[i]]))) {
           cat(paste0("\nWARNING: final_cv_auc[[", i, "]] is missing ", length(final_cv_auc[[i]][is.na(final_cv_auc[[i]])]), "|", length(final_cv_auc), " iterations. Proceed with removing them.\n"))
           }        
-        cat(paste0("Final CV ", names(final_cv_auc)[i], " AUC(mean): ", mean(final_cv_auc[[i]]), "\n"))
-        cat(paste0("Final CV ", names(final_cv_auc)[i], " AUC(SD): ", sd(final_cv_auc[[i]]), "\n"))
+        cat(paste0("Final CV ", names(final_cv_auc)[i], " AUC(mean): ", mean(final_cv_auc[[i]], na.rm = TRUE), "\n"))
+        cat(paste0("Final CV ", names(final_cv_auc)[i], " AUC(SD): ", sd(final_cv_auc[[i]], na.rm = TRUE), "\n"))
       }
       cat("\n-- On training data --\n")
       rbioClass_svm_roc_auc(

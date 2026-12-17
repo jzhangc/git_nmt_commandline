@@ -657,4 +657,82 @@ Deviation:
   config, or harness change; the red baseline was re-recorded on the pre-fix
   tree before committing.
 
+### 2026-12-17 — Batch 2d execution (post-fix tree, base 52b8cc0)
+
+Scope: R-H4, R-M3, R-M4/M-F8, B-N3. Files: `ml_svm_nofs.R`, `cv_ml_svm_nofs.R`,
+plus shared save-safety in `ml_svm.R`, `cv_ml_svm.R`. Anchors re-located by
+content (tree moved since `07f5f67`: B-N3 now at `ml_svm_nofs.R:251`, R-H4 at
+`:341`, etc.).
+
+Code changes:
+
+- **B-N3:** `ml_svm_nofs.R:251` bare `SVM_PERM_METHOD` → `CONFIG_LIST$SVM_PERM_METHOD`
+  (the cv nofs twin already used the qualified name; FS twins too).
+- **R-H4:** `out[j] <- NA` → `out[j] <<- NA` in both nofs per-fold error handlers
+  (mirrors the FS twins' existing `<<-`).
+- **na.rm:** `na.rm = TRUE` added to all remaining `mean`/`sd` calls over
+  `final_cv_auc`/`rffs_nested_cv_auc`: `ml_svm_nofs.R` (2 lines),
+  `cv_ml_svm_nofs.R` (2), `ml_svm.R` nested block (2), `cv_ml_svm.R` nested +
+  final blocks (4). Grep-verified: zero `mean(`/`sd(` over those two objects
+  without `na.rm` remain in `R_files/` (`ml_svm.R` final block already had it).
+- **R-M3:** both nofs ROC blocks (sink-open through the last
+  `rbioClass_svm_roc_auc` call) wrapped in `tryCatch`; the handler cats the
+  error message into the results txt (sink still open when it runs), no
+  sentinel; the trailing `sink()` sits after the tryCatch so it always closes
+  — no sink leaks, the model still saves.
+- **R-M4/M-F8 save safety:**
+  - `ml_svm_nofs.R`: `final_cv_auc`/`svm_m_training_svm_roc_auc`/
+    `svm_m_test_svm_roc_auc` pre-initialized to `NA` before the guarded block.
+  - `cv_ml_svm_nofs.R`: `final_cv_auc`/`svm_m_training_svm_roc_auc`
+    pre-initialized (`svm_m_test_svm_roc_auc` is not in its save list); plus
+    `dat_transform_param <- NULL` (D-11 below).
+  - FS twins, multi-feature path: `ml_svm.R` gains
+    `rffs_nested_cv_auc`/`svm_m_training_svm_roc_auc`/`svm_m_test_svm_roc_auc`
+    NA pre-inits (single-feature branch and `final_cv_auc` were already
+    covered); `cv_ml_svm.R` gains `rffs_nested_cv_auc`/`final_cv_auc`/
+    `svm_m_training_svm_roc_auc` NA pre-inits. This closes the hole where the
+    first nested tryCatch fails and the extraction handler's local
+    `rffs_nested_cv_auc <- NA` never reached globalenv.
+
+Item 6 of §4.5 (dead `cat` after `next`, R-L2/6b) **skipped** per instruction
+to keep the diff minimal.
+
+Verification:
+
+- `parse()` clean on all four R files.
+- **GC4a GREEN** (frozen trimmed harness, REPO pinned per D-6, `/tmp/p2_2d/gc4`):
+  `-l` single-feature run `exit=0`, `nofs_canary_single_feature_final_svm_model.Rdata`
+  present, `GC PASS GC4a`. Pre-fix red (Step 0): `exit=1`, no RData,
+  `Error: object 'SVM_PERM_METHOD' not found`.
+- **GC4b confirmed still red ONLY on its assertion** (expected until 2f): run
+  `exit=0`, model RData present, verdict fails solely on
+  `svm_rf_selected_features includes sampleid: sampleid,F_sig` — the R-H5
+  feature-list defect at `ml_svm.R:199`, not a new error introduced by 2d.
+- **`-l` run on `canary_group.csv`** (config_linear, fresh `-o /tmp/p2_2d/g2spot`):
+  `exit=0`, model RData present; `final_cv_auc` fold values TC/HC =
+  0.50,0.50,0.75,0.50,0.50,1.00,1.00,1.00,1.00,1.00 — **no spurious 0.0
+  entries**, no NA; AUC(mean) 0.775 (identical to the 2a-recorded baseline);
+  `svm_m_training_svm_roc_auc`/`svm_m_test_svm_roc_auc` are real
+  `svm_roc_auc` objects (not the NA pre-inits).
+- No shell changes; `bash -n` not applicable.
+
+Deviations (continuing the D-n sequence after D-9):
+
+- **D-10 (R-M3 guard shape):** §4.5 says wrap "from the sink-open through the
+  `svm_m_test` ROC call". Implemented as: sink-open stays outside the
+  tryCatch; the block body (everything up to and including the last ROC call)
+  is the guarded expression; the handler cats into the results txt via the
+  still-open sink; the closing `sink()` sits after the tryCatch so it always
+  runs. Guarded region is identical in effect; sink discipline verified by
+  inspection (single open/close pair, handler cannot bypass the close). The
+  guarded bodies are NOT re-indented — the minimal-diff constraint outweighs
+  cosmetic re-indentation of ~100 untouched-semantics lines per file.
+- **D-11 (cv_ml_svm_nofs.R `dat_transform_param`):** added
+  `dat_transform_param <- NULL` pre-init although §4.5 item 5 lists only the
+  three AUC/ROC names. Justification: `dat_transform_param` is in that
+  script's save list and is assigned only when a transform flag is TRUE, so
+  the all-FALSE config leaves `save()` failing on an undefined object — the
+  exact R-M4/M-F8 class of bug; `cv_ml_svm.R:267-269` explicitly deferred this
+  half to batch 2d.
+
 _Pending. Record per-batch verification output, deviations (numbered D-n with justification), red baselines, and new findings here, per the Phase 1 document's §9 pattern._
