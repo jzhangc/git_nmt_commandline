@@ -212,6 +212,7 @@ R-M7 (`dat_transform.R:196` `as.character` — Phase 4/4b), R-L10 (`cv_ml_svm.R`
 
 - **README version history:** draft entry `0.5.3-20261217` (or fold into the next dated entry), covering: final-model tuning/internal-CV now group-aware via `sampleIds` (M-F1); regular-mode nested CV runs on raw data with explicit transform flags, matching the documented contract (M-F2/R-M16 — *reported nested-CV numbers may change*); sentinel errors reach the shell with actionable messages (S-M9); nofs single-feature runs complete and persist a clean feature list (B-N3/R-H5); per-class CV AUCs are label-correct (M-F3/B-N6); `random_state=0` is a legal seed (B-N11 — *template comment changed*).
 - **Package follow-up (RBioFS):** `rbioClass_svm_perm` should accept/forward `sampleIds` into its refits so the permutation null is group-aware (filed against 0.8.4.20261213; until then the repo prints a warning, D4). Also worth requesting: `rbioClass_svm` could persist `sampleIds` on the model object to make the forward trivial.
+- **Package follow-up (e1071mc, added during 2e per D-12):** `.svm_mc_cross_validate`/`one.fold` must handle empty test folds — the group-aware path (D8-activated) crashes with `'names' attribute [2] must be the same length as the vector [0]` (from `predict.svm` on 0 rows) when the unique-sampleid count is of the same order as `cross`, and the corrupted mclapply result surfaces as `r$acc: $ operator is invalid for atomic vectors`. Affects any run with repeated sampleids and small `svm_cross_k` relative to group count; the repo cannot guard this without changing the package call contract.
 - **Assessment addendum:** record N-P2-1 (§1.3) and the B-N5 refutation of §9.5's "fixed for free" claim in the assessment file as an addendum section (do not re-edit §9 in place).
 - **Session addendum:** append execution records (per-batch verification output, deviations, red baselines) to this file, per the Phase 1 document's §9 pattern.
 - **Not tracked in README:** this session file (session-notes convention).
@@ -734,5 +735,95 @@ Deviations (continuing the D-n sequence after D-9):
   the all-FALSE config leaves `save()` failing on an undefined object — the
   exact R-M4/M-F8 class of bug; `cv_ml_svm.R:267-269` explicitly deferred this
   half to batch 2d.
+
+### 2026-12-17 — Batch 2e execution (post-fix tree, base 4710453)
+
+Scope: M-F3 (name-based per-class AUC extraction), B-N6 per D7 (per-fold
+factor levels). Files: `ml_svm.R`, `ml_svm_nofs.R`, `cv_ml_svm.R`,
+`cv_ml_svm_nofs.R`, `dat_transform.R` + canary-data repair (D-12).
+
+Code changes:
+
+- **M-F3:** all six positional `svm.roc_object[[i]]` sites replaced with
+  name-based extraction per §4.6: `class_universe <- levels(ml_dfm$y)` derived
+  once per site; per fold, `fold_roc <- <roc_object>[[j]]$svm.roc_object`;
+  `out[j] <- if (cls %in% names(fold_roc)) fold_roc[[cls]]$auc else
+  NA_real_`. Grep-verified zero positional sites remain. The existing
+  first-successful-fold naming loops are untouched; after each
+  `names(...) <- ..._cv_names` assignment a one-line NOTE is cat'ed into the
+  results file when the fold names differ from the universe. Single-call paths
+  (`rbioClass_svm_roc_auc`, `rbioClass_svm_cv_roc_auc`) untouched.
+- **B-N6 (D7):** `dat_transform.R` `group_aware_svm_cv` classification branch:
+  `factor(tr_i$y, levels = levels(y))` → `factor(tr_i$y)`. The `git diff` for
+  the file is exactly this one line; the regression branch (`is_reg` → bare
+  `tr_i$y`) is byte-identical, so RG1-RG3 are unaffected by construction and
+  will run in the final acceptance gate (not run here, per task scope).
+
+Verification:
+
+- `parse()` clean on all five touched R files.
+- Extraction-logic simulation (disposable): a 4-fold synthetic roc-object set
+  with one reduced (`B,C`) fold yields A/B/C slot vectors with the NA landing
+  in the correct class slot and `stopifnot` on exact per-class vectors — pass.
+- **GC3 blocked, then repaired (D-12) — see below.** Re-recorded RED on the
+  pre-2e tree (2e diff stashed by pathspec, `git diff` before/after
+  `cmp`-verified byte-identical): run exit=0 (no crash), harness verdict
+  `GC FAIL GC3: class A (perfectly separable) AUC(mean)=0.8516 < 0.95: the
+  ~1.0 AUC landed under the wrong class label` — the positional-scramble
+  assertion. GREEN with 2e applied (same data/config, fresh OUT):
+  `GC PASS GC3`; per-class AUC(mean): **A = 1.0** (≥ 0.95), **B = 0.674**,
+  **C = 0.682** (both < 0.95). Harness assertions unchanged.
+- **Guard set (2e tree, fresh OUTs under `/tmp/p2_2e/`):** T1 exit=0 +
+  `verify_transform_fit.R` PASS (training-only fit, 128/160 rows recovered);
+  T2 exit=0 + verify PASS (whole-dataset fit, 160/160); G1 exit=0 (nested-CV
+  AUC(mean) 0.65 = the gated baseline value; final-CV 0.95, fold-draw
+  variance as already observed and recorded in the 2a addendum — not gated);
+  G2 exit=0 (final-CV AUC(mean) 0.775 = the post-2a baseline value).
+  B-N6 did not perturb any of them, as §4.6 predicted.
+
+**D-12 record (GC3 canary-data repair; orchestrator-approved 2026-12-17,
+mirroring the D-9 GC2 pattern).** During 2e verification GC3 failed with a
+NEW failure mode unrelated to M-F3/B-N6: `Error in r$acc : $ operator is
+invalid for atomic vectors` inside `rbioClass_svm → svm_mc.default →
+.svm_mc_cross_validate → vapply`, preceded by `mclapply: scheduled core 2
+encountered error in user code`. Root cause (verified by stash-test on the
+pre-2e tree and standalone reproduction): **e1071mc package defect** — with
+GC3's 15 sampleid groups and `svm_cross_k=8`, the group-aware internal CV
+(activated for the final-model fit by 2a's `sampleIds` + D8 `n_cores ≥ 2`
+force) leaves an EMPTY test fold in ~35% of draws (0/500 at k ≤ 6; 0/1000 at
+30 groups); `one.fold` on an empty fold calls `predict.svm` on 0 rows →
+`'names' attribute [2] must be the same length as the vector [0]` →
+mclapply corrupts the result → hard stop before `save()`. Per the roadmap's
+dependency rule the defect was recorded, not hacked around in repo code.
+Repair (data-only, `config_gc3` and `run_canaries.sh` byte-identical):
+new block 9 in `make_canaries.R` (dedicated seed 20261219; blocks 5-8 draws
+untouched, full re-run verified only `canary_gc3.csv` changes) regenerates
+`canary_gc3.csv` with the group count raised 15 → 30 (A=4, B=13, C=13
+subjects × 2 rows = 60 rows; same separable-A design). Search documented:
+(a) k=8→6 on the old data removed the crash (0/500) but ALSO removed the red
+— the empirical pre-fix run passed the assertion (A=1.0/B=0.825/C=0.656)
+because the surviving reduced fold dropped class C, and the recorded
+Step-0 red path (C mean = NA without `na.rm`) is neutralized by batch 2d's
+`na.rm = TRUE`; (b) k=4 was rejected pre-run by simulation (all test folds
+cover every class → no reduced roc objects); (c) 30 groups at k=8 (original
+design value) gives 0/1000 empty internal folds while preserving the red
+STRUCTURALLY: 4 A subjects occupy 4 distinct test folds (rep_len), so
+exactly 4 test folds always lack class A → those folds' roc objects reduce
+to (B,C) → positional extraction files a noise-class AUC under A's label.
+Residual risk (package follow-up bullet added to §8): real user runs with
+repeated sampleids whose unique-group count is of the same order as
+`svm_cross_k` (e.g. 15 groups, k=8-10 defaults) can still hit this e1071mc
+empty-fold crash until the package guards `one.fold` against empty test folds
+or RBioFS avoids passing group-aware internal CV in that regime.
+
+Deviation:
+
+- **D-12 (numbering + canary-data repair):** the tasking suggested "D-10"
+  for this record, but D-10/D-11 were already consumed by batch 2d (commit
+  `4710453`), so numbering continues after the highest used (D-9 → D-10,
+  D-11 → this is D-12) per the do-not-reuse rule. Content as above:
+  e1071mc defect recorded (no repo-side workaround), `canary_gc3.csv`
+  regenerated (data-only; assertions and configs unchanged), red baseline
+  re-recorded as the positional-scramble failure on the pre-2e tree.
 
 _Pending. Record per-batch verification output, deviations (numbered D-n with justification), red baselines, and new findings here, per the Phase 1 document's §9 pattern._

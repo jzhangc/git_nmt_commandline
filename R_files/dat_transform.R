@@ -181,7 +181,7 @@ group_aware_svm_cv <- function(dfm, k, minmax = FALSE, zscore = FALSE,
       Xte <- apply_dat_transform(Xte, fit_i$param)
     }
     cv_m <- rbioClass_svm(
-      x = Xtr, y = if (is_reg) tr_i$y else factor(tr_i$y, levels = levels(y)),
+      x = Xtr, y = if (is_reg) tr_i$y else factor(tr_i$y),
       center.scale = FALSE, kernel = kernel, svm.cross.k = 0,
       tune.method = tune.method, tune.cross.k = tune.cross.k, tune.boot.n = tune.boot.n,
       sampleIds = if (has_grp) tr_i$sampleid else NULL,

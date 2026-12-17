@@ -231,7 +231,45 @@ for (j in 1:3) canary5v2[[paste0("F_s", j)]] <- rpois(n_gc2v2, 4) + tc_shift
 for (j in 1:57) canary5v2[[sprintf("F_n%02d", j)]] <- rpois(n_gc2v2, 5)
 write.csv(canary5v2, file.path(out_dir, "canary_gc2.csv"), row.names = FALSE)
 
+# 9. GC3 v2 (canary_gc3.csv, D-12 repair 2026-12-17): same design as block 6
+#    (unbalanced 3-class, x2 rows per subject, class A = 4 subjects perfectly
+#    separable by F_s1/F_s2, B/C pure noise) with the group count raised from
+#    15 to 30 (60 rows). Why: with 15 sampleid groups and svm_cross_k = 8, the
+#    e1071mc group-aware internal CV (activated for the final-model fit by
+#    batch 2a's sampleIds + D8 n_cores force) leaves an EMPTY test fold in
+#    ~35% of draws (0/500 at <= 6 folds); one.fold then calls predict.svm on
+#    0 rows and hard-errors ("'names' attribute [2] must be the same length as
+#    the vector [0]"), which under mclapply corrupts the result into
+#    "r$acc: $ operator is invalid for atomic vectors" and kills the run before
+#    save(). At 30 groups the rep_len fold structure covers every fold (0/1000
+#    empty at k = 8/7/6), while the red mechanism is preserved STRUCTURALLY:
+#    4 A subjects land in 4 distinct test folds (rep_len), so >= 4 TEST folds
+#    contain no class-A row, the package builds those folds' svm.roc_object
+#    over reduced levels (B, C), and the pre-fix POSITIONAL extractor puts a
+#    noise-class AUC under class A's label (A mean < 0.95 -> assertion fails).
+#    Note: the original Step-0 red failure mode (class C mean = NA, no na.rm)
+#    is neutralized by batch 2d's na.rm = TRUE, so the re-recorded red relies
+#    on the positional-scramble failure mode instead. Dedicated seed block;
+#    blocks 5-8 draws are untouched so every other CSV regenerates
+#    byte-identically (block 6's canary6 write is superseded here, same
+#    pattern as the D-9 gc2 repair).
+set.seed(20261219)
+subj_cls <- c(rep("A", 4), rep("B", 13), rep("C", 13))
+canary6v2 <- do.call(rbind, lapply(seq_along(subj_cls), function(i) {
+  cls <- subj_cls[i]
+  s1 <- if (cls == "A") 3 + rnorm(2, sd = 0.2) else rnorm(2)
+  s2 <- if (cls == "A") 3 + rnorm(2, sd = 0.2) else rnorm(2)
+  data.frame(
+    subjectid = sprintf("gc3sub%02d", i),
+    groupid = rep(cls, 2),
+    F_s1 = s1,
+    F_s2 = s2,
+    F_n1 = rnorm(2), F_n2 = rnorm(2), F_n3 = rnorm(2), F_n4 = rnorm(2)
+  )
+}))
+write.csv(canary6v2, file.path(out_dir, "canary_gc3.csv"), row.names = FALSE)
+
 cat("wrote canary_gc2.csv, canary_gc3.csv, canary_gc7.csv in", out_dir, "\n")
 cat("gc2 per class:", table(canary5v2$groupid),
-    "| gc3 per class:", table(canary6$groupid), "subjects:", length(unique(canary6$subjectid)),
+    "| gc3 per class:", table(canary6v2$groupid), "subjects:", length(unique(canary6v2$subjectid)),
     "| gc7 rows:", nrow(canary7), "\n")

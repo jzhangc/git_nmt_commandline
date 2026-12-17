@@ -283,12 +283,19 @@ rbioClass_svm_cv_roc_auc_mean(
 
 # final cv auc
 final_cv_auc <- vector(mode = "list", length = length(unique(ml_dfm$y)))
+# M-F3: name-based extraction — key on class NAMES, not positions (a fold whose
+# roc object was built over reduced levels would scramble otherwise); a class
+# missing in a fold -> NA (na.rm summary stats cover it)
+class_universe <- levels(ml_dfm$y)
 for (i in 1:length(final_cv_auc)) {
+  cls <- class_universe[i]
   out <- vector(length = length(svm_m_cv_svm_cv_roc_auc))
   for (j in 1:length(svm_m_cv_svm_cv_roc_auc)) {
     tryCatch(
       {
-        out[j] <- svm_m_cv_svm_cv_roc_auc[[j]]$svm.roc_object[[i]]$auc
+        fold_roc <- svm_m_cv_svm_cv_roc_auc[[j]]$svm.roc_object
+        fold_names <- names(fold_roc) # per fold, may be reduced
+        out[j] <- if (cls %in% fold_names) fold_roc[[cls]]$auc else NA_real_
       },
       error = function(e) {
         cat(paste0("ERROR: svm_m_cv_svm_cv_roc_auc[[", j, "]] not found. Skip to next.\n", "\tRef error message: ", e))
@@ -315,6 +322,9 @@ for (i in 1:length(svm_m_cv_svm_cv_roc_auc)) { # set up group names for display
   }
 }
 names(final_cv_auc) <- final_cv_names
+if (!identical(final_cv_names, class_universe)) {
+  cat(paste0("NOTE: CV fold ROC class names (", paste(final_cv_names, collapse = ","), ") differ from the full-data class universe (", paste(class_universe, collapse = ","), "); per-class AUCs were extracted by name (a fold missing a class yields NA).\n"))
+}
 
 for (i in 1:length(final_cv_auc)) {
   cat(paste0("Final CV ", names(final_cv_auc)[i], " AUC(mean): ", mean(final_cv_auc[[i]], na.rm = TRUE), "\n"))
