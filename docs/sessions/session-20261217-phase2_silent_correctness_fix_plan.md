@@ -992,3 +992,102 @@ garbage-`random_state` end-to-end "run completes" clause fails downstream at
 fixed sites themselves behave exactly as D6 specifies.
 
 _Pending. Record per-batch verification output, deviations (numbered D-n with justification), red baselines, and new findings here, per the Phase 1 document's §9 pattern._
+
+### 2026-12-17 — Phase 2 acceptance gate
+
+Verification-only gate run on the FINAL tree (branch nightly, HEAD `8df40c4`,
+code files confirmed byte-identical to HEAD before launch; nothing committed,
+nothing pushed). Execution followed the §10 Step-0 techniques: frozen copies of
+`run_canaries.sh` (GC + legacy slices A/B/C) and `run_predict_smoke.sh` with
+REPO pinned per D-6, fresh OUT dirs under `/tmp/p2_gate/`, all long jobs
+launched detached with DONE markers (the legacy suite and P3 exceed the 1 h
+background cap). `run_canaries.sh` itself was never edited while executing.
+
+Per-check verdicts:
+
+| # | Gate check (plan §6) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | `bash -n train_class.sh connectivity_ml.sh`; `parse()` on ml_svm.R, ml_svm_nofs.R, cv_ml_svm.R, cv_ml_svm_nofs.R, dat_transform.R, pred_classif.R | PASS | both `bash -n` clean; all 6 files PARSE_OK |
+| 2 | GC1-GC7 full suite on the final tree | PASS | 8/8 `GC PASS` (GC1 GC2 GC3 GC4a GC4b GC5 GC6 GC7; GC6/GC7 green = intentional nonzero exits with banners), "All GC canaries passed.", harness exit 0, OUT `/tmp/p2_gate/gc` |
+| 3 | Legacy suite G1, G2, T1, T2, U1, RG1-RG3 + verify ×2 | PASS | all 8 runs exit=0; verify T1 PASS (TRAINING-ONLY fit, 128/160 rows), verify T2 PASS (WHOLE-DATASET fit, 160/160); OUT `/tmp/p2_gate/legacy{A,B,C}` |
+| 4 | Predict smoke P0-P5 | PASS | P1 PASS, P2 PASS, P4 PASS, P5 PASS, P0 PASS (one harness run) + P3 PASS (detached, harness exit 0) — 6/6 |
+| 5 | Full regular FS run + full nofs CV-only run on canary_group.csv incl. prediction smoke | PASS | FS side cited: P1 (regular FS train on canary_group.csv → predict, PASS) and GC1 (fresh regular FS run, exit 0 + model RData). nofs CV-only executed manually: `train_class.sh -l -x` exit=0 (26m12s), `cv_only_nofs_canary_group_final_svm_model.Rdata` present, Final CV TC/HC AUC(mean) 0.8/0.8; then `predict_class.sh` on a unique-subjectid 3-row subset of the same data: exit=0, `data_subset.csv` + 3 classification PDFs (`/tmp/p2_gate/nofs_cvonly`) |
+| 6 | Wording-drift review of `git diff 07f5f67..HEAD -- R_files/` | PASS with two report-only items | see drift list below |
+
+Numbers vs the Step 0 / Phase 1 baselines:
+
+- **RG (the no-drift expectation): met exactly.** RG1 final-CV RMSE 1.1603
+  (sd 0.2791), RG2 1.1110 (sd 0.3211), RG3 1.2044 (sd 0.2216) — **bit-identical**
+  to the recorded baselines 1.1603/1.1110/1.2044; all three print
+  "Group-aware CV folds: ON (sampleid-level)". Expected: the regression branch
+  of `dat_transform.R` is byte-identical.
+- **U1:** nested-CV AUC(mean) 0.9109375 (baseline 0.911 — match); final-CV
+  AUC(mean) **0.934375 vs baseline 0.9328 (+0.0016 drift)**. Mechanism: 2a
+  adds `sampleIds` + the D8 `n_cores >= 2` force to the CV-only final-model
+  fit, changing RNG consumption, so `make_cv_folds` draws different folds —
+  the same fold-draw variance mechanism recorded for G1 (0.775 → 0.95) in the
+  2a addendum. Honesty conditions hold (nested at the 0.8-0.9 signal level;
+  selected features F_sig2-F_sig8 + F_nz23, F_subj NOT selected).
+- **G1** (gated metric = nested AUC): 0.65 = baseline 0.65. Final-CV 0.95
+  (the already-recorded fold-draw variance value, not gated).
+- **G2:** final-CV 0.775 = the post-2a baseline (pre-fix was 0.875; M-F1
+  group-aware tuning consequence, recorded in the 2a addendum).
+- **T1:** final-CV 0.8421875 vs Step-0 0.880 (−0.038); **T2:** 0.7953125 vs
+  0.858 (−0.063). Both are regular/CV-only `-l` runs whose final-model fit
+  gained `sampleIds` + D8 force in 2a (repeated sampleids present), i.e. the
+  same expected model-change mechanism as G2's 0.875 → 0.775; the gated T1/T2
+  metric is the transform-fit verification, which passes for both. Recorded,
+  not defects.
+- Gate runtime totals (wall, 7 concurrent detached jobs on 12 cores, launched
+  ~17:52): GC suite ~30 min; legacy slice A (G1+G2+T1) ~60 min, slice B
+  (T2+U1) ~60 min, slice C (RG1-3) ~65 min; smoke P1+P2+P4+P5+P0 ~50 min;
+  P3 ~110 min (train alone 1h26m15s); nofs CV-only train 26m12s + predict.
+  Full gate wall time ~1 h 50 min, within the expected ~1.5-2 h budget.
+
+Wording-drift review (check 6; every `cat`/`print` string change in the diff):
+
+Allowed per gate item 5 (confirmed present, nothing more):
+
+- B-N5/D3/D4 warning lines: the two "WARNING: repeated sampleids detected ..."
+  lines before each `rbioClass_svm_perm` call in all four ML scripts.
+- Missing-iteration AUC notes: the "NOTE: CV fold ROC class names (...) differ
+  from the full-data class universe (...)" line at all six extraction sites.
+- Class-label corrections: name-based extraction; the
+  `AUC(mean):`/`AUC(SD):` format strings are character-identical, only the
+  values are now label-correct.
+- Sentinel plumbing: `sink()` before `cat(ERROR_FLAG)` in ml_svm.R /
+  cv_ml_svm.R (+ extended comments); fs_failure hint text and template
+  comments live outside `R_files/` (shell/config diffs, allowed).
+
+Report-only items beyond the allowed list (do not fix, per task rules):
+
+1. **New results-txt wording (R-M3 handler):** both nofs scripts gain
+   `cat("ROC-AUC results display generated error(s)\n\tRef error message: ...")`
+   in the new ROC-block tryCatch handler. Fires only when the ROC block
+   throws; not in the gate's allowed list (batch 2d, R-M3).
+2. **AUC-line content semantics (na.rm):** all ten `AUC(mean)`/`AUC(SD)` lines
+   gain `na.rm = TRUE`. Format strings unchanged, but with a missing fold the
+   printed value changes from `NA` to a number computed over the non-NA folds
+   — an output-content change related to (but distinct from) the allowed
+   missing-iteration notes (batch 2d, na.rm sweep).
+
+No other results-file wording, section header, or output-format change exists
+in the `07f5f67..HEAD` R_files diff (the only removed `cat` lines are the ten
+AUC lines above; pre-existing "ERROR: svm_m_cv_svm_cv_roc_auc[[j]] not
+found", "WARNING: final_cv_auc[[i]] is missing ..." and all
+`------ ... ------` headers are untouched).
+
+Deferred findings reminder for the record (from the 2f/2g addenda, unchanged
+by this gate):
+
+- **N-2f-1 (Medium):** single-feature prediction still fails downstream of the
+  membership gate — `pred_classif.R:72` subset drops to a vector (no
+  `drop = FALSE`), `rownames(x) <-` dies, and `rbioClass_svm_predict`'s
+  `ncol` check would fail anyway; needs a dedicated repo + package fix.
+- **N-2g-1 (Medium):** the falsy-zero seed pattern also exists at
+  `plsda_val_svm.R:99` / `cv_plsda_val_svm.R:100`; a garbage `random_state`
+  crashes PLS-DA validation end-to-end despite the four fixed 2g sites.
+
+Gate outcome: **PASS on all six checks** (check 6 with two report-only drift
+items). No fixes attempted, nothing committed or pushed; the only repo-file
+change made by this gate run is this §10 append.
