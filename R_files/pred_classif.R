@@ -69,7 +69,12 @@ if (!all(svm_rf_selected_features %in% names(raw_sample_dfm)[-1])){
   cat("feature_error")
   quit()
 } else {
-  x <- raw_sample_dfm[, names(raw_sample_dfm) %in% svm_rf_selected_features]
+  # reindex by the model's persisted feature list: rbioClass_svm_predict feeds
+  # newdata positionally (ncol check only, no name matching), so CSV column
+  # order must not leak into the model matrix (R-M11). drop=FALSE keeps
+  # single-feature models a data.frame so rownames()/x[i,] keep working
+  # (N-P3-1).
+  x <- raw_sample_dfm[, svm_rf_selected_features, drop = FALSE]
   rownames(x) <- raw_sample_dfm$sampleid
   dat_subset <- data.frame(sampleid = rownames(x), x, check.names = FALSE)
   sampleid_pred <- rownames(x)
