@@ -313,6 +313,14 @@ merge_rdata(){
     # Save merged result
     save(list = ls(env_target), file = output_file, envir = env_target)
   ' "$source_file" "$target_file" "$output_file" 2>>"${OUT_DIR}"/LOG/R_merge_log_$CURRENT_DAY.log
+  # S-M8: check the inline Rscript status. A failed merge leaves the model
+  # without DAT_PROCESS_CONFIG/dat_transform_param; printing "Done!" and
+  # continuing cascaded that silent failure into silently wrong predictions.
+  merge_status=$?
+  if [ $merge_status -ne 0 ]; then
+    echo -e "${COLOUR_RED}\nERROR: RData merge failed. See ${OUT_DIR}/LOG/R_merge_log_${CURRENT_DAY}.log. Program terminated.${NO_COLOUR}\n" >&2
+    exit 1
+  fi
 
   echo -e "Done!\n Merged RData saved: ${COLOUR_GREEN_L}${output_file_name}${NO_COLOUR}"
 }

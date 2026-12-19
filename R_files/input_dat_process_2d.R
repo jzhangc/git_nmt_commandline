@@ -58,6 +58,10 @@ pasted_contrast <- paste0(contra_string, collapse = "-")
 contrast_group_names <- unique(unlist(strsplit(pasted_contrast, split = "-", fixed = TRUE)))
 if (!all(contrast_group_names  %in% sample_group_names)) {
   cat("contrast_none_existent")
+  # R-L1/B-N4: quit like the conn twin (input_dat_process.R); without it R
+  # keeps printing, the shell's first-line sentinel exact-match misses it, and
+  # the pipeline dies far from the cause
+  quit()
 }
 
 # ------ process the file with the mata data ------
