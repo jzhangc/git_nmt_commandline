@@ -17,7 +17,8 @@ if [ $CONF_CHECK -eq 0 ]; then  # variables read from the configeration file
   # v1, v2, etc are placeholders for now
   if [[ -z $cpu_cluster \
   || -z $probability_method \
-	|| -z $pie_width || -z $pie_height ]]; then
+	|| -z $pie_width || -z $pie_height \
+	|| -z $allow_untransformed_pred ]]; then
     echo -e "${COLOUR_YELLOW}WARNING: Config file detected. But one or more vairables missing.${NO_COLOUR}"
     CONF_CHECK=1
   else
@@ -32,6 +33,7 @@ if [ $CONF_CHECK -eq 1 ]; then
 	probability_method="softmax"
 	pie_width=170
 	pie_height=150
+	allow_untransformed_pred=FALSE
 fi
 # below: display the (loaded) variables and their values
 echo -e "\n"
@@ -46,6 +48,7 @@ echo -e "Parallel computering"
 echo -e "\tcpu_cluster=$cpu_cluster"
 echo -e "\nSettings for SVM prediction"
 echo -e "\tprobability_method=$probability_method"
+echo -e "\tallow_untransformed_pred=$allow_untransformed_pred"
 echo -e "\nFigure settings"
 echo -e "\tpie_width=$pie_width"
 echo -e "\tpie_height=$pie_height"

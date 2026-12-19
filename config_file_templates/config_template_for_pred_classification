@@ -10,6 +10,7 @@ cpu_cluster="FORK"  # for parallel computing only, options are "FORK" or "PSOCK"
 
 # -- Prediction with SVM model --
 probability_method="softmax"  # options are "logistic", "Bayes", and "softmax"
+allow_untransformed_pred=FALSE  # TRUE: proceed (with a loud warning) when the model lacks dat_transform_param and predictions are expected to be wrong
 
 # -- Figure settings --
 pie_width=170
