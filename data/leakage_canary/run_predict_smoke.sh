@@ -522,12 +522,15 @@ pc4() {
   fi
   ensure_subset
   local ok=1 reason=""
-  local pdir="$OUT/pc4"; mkdir -p "$pdir"
+  # separate -o per sub-run: a shared dir let an earlier sub-run's _2D.csv
+  # satisfy a later sub-run's check_file (false success, masked the assertion)
+  local pdir_a="$OUT/pc4a" pdir_b="$OUT/pc4b" pdir_c="$OUT/pc4c"
+  mkdir -p "$pdir_a" "$pdir_b" "$pdir_c"
 
   # (a) -p abc, (b) -p 0 -> shell-layer validation error
   (
     cd "$REPO" || exit 1
-    bash predict_class.sh -i "$OUT/p1_subset3.csv" -s subjectid -b "$model" -p abc -o "$pdir"
+    bash predict_class.sh -i "$OUT/p1_subset3.csv" -s subjectid -b "$model" -p abc -o "$pdir_a"
   ) > "$OUT/pc4a_predict_stdout.log" 2>&1
   local rc_a=$?
   if [ $rc_a -eq 0 ]; then ok=0; reason="PC4a: -p abc exit was 0"
@@ -536,7 +539,7 @@ pc4() {
   fi
   (
     cd "$REPO" || exit 1
-    bash predict_class.sh -i "$OUT/p1_subset3.csv" -s subjectid -b "$model" -p 0 -o "$pdir"
+    bash predict_class.sh -i "$OUT/p1_subset3.csv" -s subjectid -b "$model" -p 0 -o "$pdir_b"
   ) > "$OUT/pc4b_predict_stdout.log" 2>&1
   local rc_b=$?
   if [ $rc_b -eq 0 ]; then ok=0; reason="$reason; PC4b: -p 0 exit was 0"
@@ -547,7 +550,7 @@ pc4() {
   # (c) wrong -s column -> specific banner (pre-fix: generic check_file failure)
   (
     cd "$REPO" || exit 1
-    bash predict_class.sh -i "$OUT/p1_subset3.csv" -s wrong_column -b "$model" -o "$pdir"
+    bash predict_class.sh -i "$OUT/p1_subset3.csv" -s wrong_column -b "$model" -o "$pdir_c"
   ) > "$OUT/pc4c_predict_stdout.log" 2>&1
   local rc_c=$?
   if [ $rc_c -eq 0 ]; then ok=0; reason="$reason; PC4c: wrong -s exit was 0"
