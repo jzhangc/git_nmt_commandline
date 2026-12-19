@@ -89,16 +89,19 @@ if (!all(svm_rf_selected_features %in% names(raw_sample_dfm)[-1])){
 write.csv(file = paste0(RES_OUT_DIR, "/", "data_subset.csv"), dat_subset, row.names = FALSE)
 
 # ------ predict ------
+# x[i, , drop = FALSE] (N-P3-1): a single-column data.frame slice drops to a
+# plain vector without drop=FALSE, and rbioClass_svm_predict rejects anything
+# that is not a matrix/data.frame
 if (PSETTING) {
   cl <- makeCluster(CORES, type = CPU_CLUSTER)
   registerDoParallel(cl)
   dummy <- foreach(i = 1:nrow(x), .packages = "RBioFS") %dopar% {
     rbioClass_svm_predict(object = svm_m,
-                          newdata = x[i,],
-                          export.name = "pred_x", sampleID.vector = rownames(x[i, ]),
+                          newdata = x[i, , drop = FALSE],
+                          export.name = "pred_x", sampleID.vector = rownames(x[i, , drop = FALSE]),
                           prob.method = PROBABILITY_METHOD, verbose = FALSE)
     rbioUtil_classplot(pred.obj = pred_x_svm_predict,
-                      export.name = rownames(x[i, ]),
+                      export.name = rownames(x[i, , drop = FALSE]),
                       plot.Width = PIE_WIDTH, plot.Height = PIE_HEIGHT,
                       verbose = FALSE)
   }
@@ -106,11 +109,11 @@ if (PSETTING) {
 } else {
   dummy <- foreach(i = 1:nrow(x), .packages = "RBioFS") %do% {
     rbioClass_svm_predict(object = svm_m,
-                          newdata = x[i,],
-                          export.name = "pred_x", sampleID.vector = rownames(x[i, ]),
+                          newdata = x[i, , drop = FALSE],
+                          export.name = "pred_x", sampleID.vector = rownames(x[i, , drop = FALSE]),
                           prob.method = PROBABILITY_METHOD, verbose = FALSE)
     rbioUtil_classplot(pred.obj = pred_x_svm_predict,
-                      export.name = rownames(x[i, ]),                      
+                      export.name = rownames(x[i, , drop = FALSE]),                      
                       plot.Width = PIE_WIDTH, plot.Height = PIE_HEIGHT,
                       verbose = FALSE)
     }
