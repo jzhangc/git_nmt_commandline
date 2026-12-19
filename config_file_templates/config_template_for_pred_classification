@@ -9,7 +9,6 @@
 cpu_cluster="FORK"  # for parallel computing only, options are "FORK" or "PSOCK"
 
 # -- Prediction with SVM model --
-newdata_centre_scale=FALSE
 probability_method="softmax"  # options are "logistic", "Bayes", and "softmax"
 
 # -- Figure settings --

@@ -16,7 +16,7 @@ if [ $CONF_CHECK -eq 0 ]; then  # variables read from the configeration file
   # -z tests if the variable has zero length. returns True if zero.
   # v1, v2, etc are placeholders for now
   if [[ -z $cpu_cluster \
-  || -z $newdata_centre_scale || -z $probability_method \
+  || -z $probability_method \
 	|| -z $pie_width || -z $pie_height ]]; then
     echo -e "${COLOUR_YELLOW}WARNING: Config file detected. But one or more vairables missing.${NO_COLOUR}"
     CONF_CHECK=1
@@ -29,7 +29,6 @@ if [ $CONF_CHECK -eq 1 ]; then
   echo -e "Config file not found or loaded. Proceed with default settings."
   # set the values back to default
 	cpu_cluster="PSOCK"
-	newdata_centre_scale=FALSE
 	probability_method="softmax"
 	pie_width=170
 	pie_height=150
@@ -46,7 +45,6 @@ fi
 echo -e "Parallel computering"
 echo -e "\tcpu_cluster=$cpu_cluster"
 echo -e "\nSettings for SVM prediction"
-echo -e "\tnewdata_centre_scale=$newdata_centre_scale"
 echo -e "\tprobability_method=$probability_method"
 echo -e "\nFigure settings"
 echo -e "\tpie_width=$pie_width"

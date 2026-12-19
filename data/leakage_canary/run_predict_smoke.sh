@@ -415,7 +415,8 @@ pc2() {
               load('$src'); save(list = ls(), file = '$m_c')" \
     > "$OUT/pc2_setup.log" 2>&1 || { fail PC2 "model variant construction failed; see $OUT/pc2_setup.log"; return; }
   # config exercising the opt-out (extra/missing vars are tolerated on both
-  # sides of 3e/3b: pre-fix newdata_centre_scale is missing -> defaults warn)
+  # sides of 3e/3b: pre-fix, the old center-scale var is missing -> defaults
+  # warn and proceed)
   cat > "$OUT/pc2_config_optout" <<EOF
 cpu_cluster="PSOCK"
 probability_method="softmax"

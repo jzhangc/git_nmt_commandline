@@ -26,21 +26,25 @@ MODEL_FILE <- args[2]
 RES_OUT_DIR <- args[3]
 
 # --- SVM setting ---
-NEWDATA_CENTER_SCALE <- eval(parse(text = args[4]))
-PROBABILITY_METHOD <- args[5]
+# NOTE (M-F5/R-M10): the former center-scale config knob (old args[4]) was
+# inert (parsed, never referenced) and has been removed; args are renumbered.
+# Re-centering newdata with the training parameters is ALWAYS applied by
+# rbioClass_svm_predict's center.scale.newdata = TRUE default, which is the
+# statistically correct behavior; no knob is needed.
+PROBABILITY_METHOD <- args[4]
 
 # --- parallel computing ---
-PSETTING <- eval(parse(text = args[6]))
-CORES <- as.numeric(args[7])
+PSETTING <- eval(parse(text = args[5]))
+CORES <- as.numeric(args[6])
 if (PSETTING && CORES > parallel::detectCores()) {
   CORE_OUT_OF_RANGE <- TRUE
   CORES <- parallel::detectCores() - 1
 }
-CPU_CLUSTER <- args[8]
+CPU_CLUSTER <- args[7]
 
 # --- plotting settings ---
-PIE_WIDTH <- as.numeric(args[9])
-PIE_HEIGHT <- as.numeric(args[10])
+PIE_WIDTH <- as.numeric(args[8])
+PIE_HEIGHT <- as.numeric(args[9])
 
 # absolutize before setwd: cwd changes below, so all repo-relative or
 # OUT_DIR-relative args must be resolved while cwd is still the repo root

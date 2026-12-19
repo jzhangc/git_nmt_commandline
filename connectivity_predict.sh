@@ -87,7 +87,7 @@ echo -e "--------------------- source script: pred_classif.R -------------------
 set -o pipefail
 r_var=`Rscript ./R_files/pred_classif.R "$dat_2d_file" "$MODEL_FILE" \
 "${OUT_DIR}/PREDICTION" \
-"$newdata_centre_scale" "$probability_method" \
+"$probability_method" \
 "$PSETTING" "$CORES" "$cpu_cluster" \
 "$pie_width" "$pie_height" \
 --save 2>>"${OUT_DIR}"/PREDICTION_LOG/processing_R_log_$CURRENT_DAY.log \
