@@ -371,7 +371,33 @@ Red evidence logs archived under `/tmp/pc3_red_evidence/` (session temp; not com
   one-off run; Phase 3 touched no perm-warning code path (the four ML scripts are
   unchanged since that session's commit).
 
-### 10.6 Final-tree smoke re-run (post-DV3)
+### 10.6 Final-tree smoke re-run (post-DV3) — GATE RESULT
 
-_(appended when the relaunched full suite completes — see session summary for the
-recorded verdicts)_
+`bash data/leakage_canary/run_predict_smoke.sh /tmp/pc3_green_final all` on the final
+tree: **rc=0, passed: 12 failed: 0** — P1, P2, P3, P4, P5, P0, PC1 (incl. PC1b), PC2,
+PC3, PC4, PC5, PC6 all PASS. Combined with the canary suite (rc=0, zero FAILs, §10.5)
+and the manual checks (§10.3), acceptance gate items 1-8 are satisfied: permuted-column
+identity (PC1), loud provenance failure + opt-out (PC2), conn `-a` validation (PC3),
+help/CLI hygiene (PC4 + manual `-h` checks + grep gate), all entries green (item 5, with
+the §10.5 scope notes), red baselines recorded (item 6, §10.2), `bash -n`/`parse()` clean
+(item 7), and full train+predict E2E in all three modes (item 8: P1 regular FS, P2 `-l`,
+P3 conn).
+
+### 10.7 Post-suite review hardening and bookkeeping notes
+
+An independent code review of `ab5cf2c..HEAD` (delegated, read-only) found no blockers
+or majors and signed off D1-D7 as implemented. Three items were applied in a hardening
+commit after the gate run: **M1** (explicit TRUE/FALSE opt-out parse with a descriptive
+error instead of the opaque `eval(parse())` crash — re-verified: NOTE branch exit 0,
+malformed `allow_untransformed_pred=yes` → exit 1 with the descriptive message),
+**M2** (PC2a-opt grep tightened to the R warning fragment in `PREDICTION_LOG` only;
+PC2 re-run green), **N1** (`local merge_status`). Recorded but NOT changed:
+**M3** (a present-but-flagless `DAT_PROCESS_CONFIG` lands in the NOTE branch; the D1
+table is silent on this middle case — left as specified; candidate unassigned defect),
+**M4** (an old pred-config missing `allow_untransformed_pred` falls back to ALL defaults
+via the pre-existing all-or-nothing completeness check — user-facing caveat recorded in
+the session summary), **N2** (pre-existing wrong sed comment on a moved line — 6a typo
+territory), **N3** (bookkeeping: Step 0 and 3a were committed together as `69aae3c`;
+the §4.4 grep gate is read as excluding the §8-mandated README version-history bullet,
+which necessarily names the removed knob). **N4** (PC6 uses `-l` for speed; the sentinel
+path and assertions are unaffected).

@@ -56,7 +56,7 @@ verdict table is in the plan's §10.2.
 - **Smoke suite** (first full run on the fixed tree): P1-P5, P0, PC2-PC6 PASS; PC1 failed
   only on PC1b, which predates the DV3 fixup (`761cace`); PC1b re-verified green directly.
 - **Smoke suite re-run on the final tree** (post-`761cace`, the recorded gate run):
-  _(filled in at completion — see §5)_
+  rc=0, **12/12 PASS** (P1-P5, P0, PC1-PC6).
 - **Manual checks:** NOTE-branch (both flags FALSE → `dat_transform_param = NULL` →
   predict proceeds with the NOTE message, exit 0); old pred-config still setting
   `newdata_centre_scale` sources and runs (exit 0); `data_subset.csv` values identical to
@@ -69,7 +69,17 @@ verdict table is in the plan's §10.2.
 
 ## 5. Acceptance gate result
 
-_(filled in when the final smoke re-run completes)_
+**PASS.** All eight gate items satisfied (§6/§10 of the plan document): permuted-column
+identity, loud provenance failure + opt-out, conn `-a` validation, help/CLI parity,
+full-suite green (smoke 12/12 + canaries rc=0), red baselines recorded, syntax/parse
+clean, and end-to-end train+predict in regular FS, `-l`, and conn modes.
+
+An independent read-only code review of `ab5cf2c..HEAD` (delegated subagent) found no
+blockers or majors and signed off D1-D7 as implemented. Its M1/M2/N1 findings were
+applied as a post-gate hardening commit (explicit TRUE/FALSE opt-out parse with a
+descriptive error; PC2a-opt grep tightened to the R warning fragment; `local
+merge_status`), each re-verified after the change (NOTE branch, malformed-value error,
+PC2 green). M3/N2/N3/N4 are recorded in the plan's §10.7 without code changes.
 
 ## 6. Bookkeeping completed
 
@@ -93,5 +103,12 @@ _(filled in when the final smoke re-run completes)_
   canary trains a both-flags-FALSE model.
 - Repeated sampleids in a prediction batch remain an unassigned defect (Phase 1 addendum),
   out of Phase 3 scope, unchanged.
+- Migration caveat (review M4): a pre-existing pred-config that does NOT set
+  `allow_untransformed_pred` now trips the all-or-nothing completeness check and falls
+  back to ALL default prediction settings (with the pre-existing "variables missing"
+  warning). Users with custom pred-configs should add `allow_untransformed_pred=FALSE`.
+- A present-but-flagless `DAT_PROCESS_CONFIG` (hand-edited merge) lands in the NOTE
+  branch; the D1 table is silent on that middle case (review M3). Candidate unassigned
+  defect if it ever materializes in practice.
 - Out-of-scope items from the plan §7 were not touched; the `-p` validation gap in the
   four **training** sys_init files remains a Phase 6 item (recorded in §10 of the plan).
