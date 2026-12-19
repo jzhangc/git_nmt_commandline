@@ -445,7 +445,11 @@ EOF
   ) > "$OUT/pc2a_optout_predict_stdout.log" 2>&1
   local rc_ao=$?
   if [ $rc_ao -ne 0 ]; then ok=0; reason="$reason; PC2a-opt: exit was $rc_ao with allow_untransformed_pred=TRUE"
-  elif ! grep -rq "allow_untransformed_pred=TRUE" "$vdir2"/PREDICTION_LOG/*.log "$OUT/pc2a_optout_predict_stdout.log" 2>/dev/null; then
+  # review M2: grep the R warning's distinctive fragment in PREDICTION_LOG
+  # only; pred_config_init.sh echoes "allow_untransformed_pred=..." to stdout,
+  # so grepping the stdout log (or the variable name) could pass for the
+  # wrong reason
+  elif ! grep -q "proceeding WITHOUT the training transform" "$vdir2"/PREDICTION_LOG/*.log 2>/dev/null; then
     ok=0; reason="$reason; PC2a-opt: opt-out warning absent"
   fi
 

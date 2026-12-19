@@ -27,8 +27,14 @@ RES_OUT_DIR <- args[5]
 # --- other config variables ---
 MODEL_FILE <- args[6]
 # --- opt-out for the transform-provenance check (D5) ---
-# args[7] is the legacy "--save" placeholder; the opt-out flag is the trailing arg
-ALLOW_UNTRANSFORMED <- isTRUE(eval(parse(text = args[8])))
+# args[7] is the legacy "--save" placeholder; the opt-out flag is the trailing arg.
+# Explicit TRUE/FALSE check (review M1): a malformed/missing value must fail with
+# a descriptive error, not an opaque eval(parse()) crash or a silent isTRUE() FALSE
+if (is.na(args[8]) || !(args[8] %in% c("TRUE", "FALSE"))) {
+  stop("allow_untransformed_pred (trailing pred-config argument) must be TRUE or FALSE; got: ",
+       if (is.na(args[8])) "<missing>" else args[8], call. = FALSE)
+}
+ALLOW_UNTRANSFORMED <- identical(args[8], "TRUE")
 load(MODEL_FILE)
 # R-M14: safe config read, AFTER load() (exists() must see the loaded model
 # objects). DAT_PROCESS_CONFIG is absent in models not produced through the
