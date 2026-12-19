@@ -17,6 +17,7 @@ Please cite the following if you are to use this application:
         - Prediction module for regression model added
 
       - SVM module updates
+        - Package follow-up closure (Phase 2 items 1-4): with RBioFS 0.8.4-20261218 installed, the rbioClass_svm_perm permutation null is group-aware for repeated sampleids (ids resolve from the model's persisted $sampleIds; no call-site change), and the SHAP step tolerates randomState = 0/NA; with e1071mc 1.7-20-20261218 installed, empty CV test folds in the group-aware path no longer crash (per-fold NA + one warning). The two "not group-aware" results-file warnings in the four classification ML scripts (B-N5/D3) are re-gated to RBioFS < 0.8.4.20261218 installs only; the package now emits the boot-tuning and unique-IDs < svm.cross.k caveats itself. Expected behavior change for repeated-sampleid runs: permutation p-values differ from pre-fix runs (the null is group-aware now, by design)
         - Make the PLS-DA/PLSR validation step honor the minmax_norm config knob, currently silently ignored (the default minmax_norm=TRUE never reaches the PLS step). 
           - Phase B: RBioFS also needs to be updated for this: per-segment min-max inside the validation CV, replacing the designed minmax + CV/LOO error guard. Phase C (this repo, user-visible): wire the _data_processing_config.RData flags into the four PLS validation scripts; validation metrics (ncomp selection, permutation p-values, AUC inputs) will change for every default run, so it needs an explicit go-ahead.
 

@@ -45,10 +45,16 @@ Key stability numbers: RG RMSE 1.1603/1.1110/1.2044 **bit-identical** to baselin
 
 ## Package follow-ups (RBioFS / e1071mc)
 
-1. `rbioClass_svm_perm` should accept/forward `sampleIds` into its refits so the permutation null is group-aware (D4 warning stands until then).
-2. `rbioClass_svm` could persist `sampleIds` on the model object to make (1) trivial.
-3. e1071mc `.svm_mc_cross_validate` must handle empty test folds in the group-aware path (crash: `predict.svm` on 0 rows); residual risk for real runs with repeated sampleids and small `svm_cross_k` relative to group count.
-4. `rbioClass_svm_shap_aggregated` errors on `randomState = NA` and converts 0→NULL (unseeded SHAP RNG), conflicting with D6; the repo's existing tryCatch contains it.
+> **Status update 2026-12-18: all four items RESOLVED** (verified and closed in
+> `docs/sessions/session-20261218-phase2_package_followups_verification_and_d4_retirement.md`).
+> RBioFS 0.8.4-20261218 (items 1, 2, 4) and e1071mc 1.7-20-20261218 (item 3)
+> are implemented, tested, and installed; the D4 warning blocks in the four
+> classification ML scripts are re-gated to legacy RBioFS installs only.
+
+1. `rbioClass_svm_perm` should accept/forward `sampleIds` into its refits so the permutation null is group-aware (D4 warning stands until then). **RESOLVED** in RBioFS 0.8.4-20261218 (subject-level `by_y` permutation, ids/`stratify`/`n_cores` refit forwarding; spec: `git_RBioFS/docs/sessions/session-20261218-perm_group_aware_shap_seed_implementation.md`). D4 warnings re-gated in this repo (legacy-only).
+2. `rbioClass_svm` could persist `sampleIds` on the model object to make (1) trivial. **RESOLVED** (already persisted as `m$sampleIds`; confirmed on the installed 0.8.4.20261218 build; perm resolves ids from the object, so no NMT call-site change was needed).
+3. e1071mc `.svm_mc_cross_validate` must handle empty test folds in the group-aware path (crash: `predict.svm` on 0 rows); residual risk for real runs with repeated sampleids and small `svm_cross_k` relative to group count. **RESOLVED** in e1071mc 1.7-20-20261218 (empty folds detected in the parent, NA placeholders spliced, one warning; spec: `e1071mc/docs/sessions/session-20261218-empty-cv-fold-fix_execution.md`); installed and `tests/svm_mc_cv.R` 17/17 PASS re-verified against the installed build on 2026-12-18.
+4. `rbioClass_svm_shap_aggregated` errors on `randomState = NA` and converts 0→NULL (unseeded SHAP RNG), conflicting with D6; the repo's existing tryCatch contains it. **RESOLVED** in RBioFS 0.8.4-20261218 (0 legal, NA tolerated, garbage stops); NMT call sites keep their tryCatch and pass `randomState` unchanged, as planned.
 
 ## Files
 

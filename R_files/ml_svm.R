@@ -359,9 +359,14 @@ if (input_n_total_features == 1 && CONFIG_LIST$SVM_PERM_METHOD == "by_feature_pe
   CONFIG_LIST$SVM_PERM_METHOD <- "by_y"
 }
 
-# B-N5 (D4) / D3: document the two non-group-aware paths when repeated sampleids
-# exist (perm refits are row-level in RBioFS; bootstrap tuning cannot group)
-if (has_repeated_sampleid) {
+# B-N5 (D4) / D3 legacy-only caveat: RBioFS < 0.8.4.20261218 built row-level
+# permutation refits when repeated sampleids existed, so the p-value was not
+# group-aware. Since 0.8.4.20261218 the permutation null is group-aware (ids
+# resolve from the model's persisted $sampleIds) and the package emits its own
+# boot-tuning and unique-IDs < svm.cross.k warnings, so these results-file
+# warnings fire only on legacy installs (RBioFS package follow-ups 1-2,
+# docs/sessions/session-20261217-phase2_execution_summary.md).
+if (has_repeated_sampleid && utils::packageVersion("RBioFS") < "0.8.4.20261218") {
   sink(paste0(CONFIG_LIST$MAT_FILE_NO_EXT, "_svm_results.txt"), append = TRUE)
   cat("WARNING: repeated sampleids detected; rbioClass_svm_perm refits are row-level (RBioFS limitation), the permutation p-value is not group-aware.\n")
   if (tolower(CONFIG_LIST$SVM_CV_TUNE_METHOD) != "cross") {
