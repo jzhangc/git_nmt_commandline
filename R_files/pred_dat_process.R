@@ -26,17 +26,17 @@ RES_OUT_DIR <- args[5]
 
 # --- other config variables ---
 MODEL_FILE <- args[6]
-# R-M14: safe config read. DAT_PROCESS_CONFIG is absent in models not produced
-# through the training shells (legacy, manual merges, plsda models); the old
-# unconditional deref crashed at load time and the values were never used.
-HAS_DAT_CONFIG <- exists("DAT_PROCESS_CONFIG") && !is.null(DAT_PROCESS_CONFIG)
-MINMAX_NORM  <- if (HAS_DAT_CONFIG) isTRUE(DAT_PROCESS_CONFIG$MINMAX_NORM)  else NA
-ZSCORE_STAND <- if (HAS_DAT_CONFIG) isTRUE(DAT_PROCESS_CONFIG$ZSCORE_STAND) else NA
-
 # --- opt-out for the transform-provenance check (D5) ---
 # args[7] is the legacy "--save" placeholder; the opt-out flag is the trailing arg
 ALLOW_UNTRANSFORMED <- isTRUE(eval(parse(text = args[8])))
 load(MODEL_FILE)
+# R-M14: safe config read, AFTER load() (exists() must see the loaded model
+# objects). DAT_PROCESS_CONFIG is absent in models not produced through the
+# training shells (legacy, manual merges, plsda models); the old unconditional
+# deref crashed at load time and the values were never used.
+HAS_DAT_CONFIG <- exists("DAT_PROCESS_CONFIG") && !is.null(DAT_PROCESS_CONFIG)
+MINMAX_NORM  <- if (HAS_DAT_CONFIG) isTRUE(DAT_PROCESS_CONFIG$MINMAX_NORM)  else NA
+ZSCORE_STAND <- if (HAS_DAT_CONFIG) isTRUE(DAT_PROCESS_CONFIG$ZSCORE_STAND) else NA
 
 # ------ load leak-free data transformation helpers ------
 # cwd is the repo root before setwd below, so the relative path resolves
