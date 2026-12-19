@@ -254,6 +254,124 @@ S-L9 (double-source of `src/utils` in `connectivity_predict.sh:10,14`, `LOG/` vs
 >
 > **Deliverables:** the seven commits (pre + 0 + five batches); the extended smoke suite with recorded red baselines; a session addendum appended to the plan file (§10) recording per-batch verification output, any deviation with justification, and the drafted README version-history bullet + assessment addendum per §8. Report anything you could not execute as specified instead of improvising.
 
-## 10. Execution addendum (to be filled during execution)
+## 10. Execution addendum (filled during execution, 2026-12-18/19)
 
-_(red baselines, per-batch verification output, deviations, and the recorded maintainer decisions' execution results go here)_
+Environment: macOS, RBioFS 0.8.4.20261218, e1071mc 1.7.20.20261218, repo `nightly`.
+Plan re-verification before execution: every line anchor in §1/§4 re-confirmed against
+`ab5cf2c` + the D4 re-gate diff; D7 confirmed by reading the four writers' save-list
+construction (`ml_svm.R:311` fits `training[, c("y", svm_rf_selected_features)]` so the
+list order == `inputX` order; same for `cv_ml_svm.R:284`; the nofs writers build the list
+from `ml_dfm` column order and fit that same order). Arg-index arithmetic confirmed:
+`--save` occupies args[6] (2D) / args[7] (conn), so the new opt-out arg lands at args[7]
+(`pred_dat_process_2d.R`) / args[8] (`pred_dat_process.R`), matching §4.5.
+
+### 10.1 Commits (execution order)
+
+| Step | Commit | Content |
+|---|---|---|
+| pre | `292477b` | D4 re-gate tree per D3 (4 ML scripts, README, Phase 2 summary, D4 session doc; `docs/dev_prompts.md` left unstaged) |
+| (docs) | `9e2a5ea` | this plan document (added deviation DV1: committed separately so the tree is clean for Step 0) |
+| 0 + 3a | `69aae3c` | PC1-PC6 harness + batch 3a (S-M1, S-M2, S-H2, S-L2, S-L4) |
+| 3a fix | `cfaee4d` | PC4 harness: isolate `-o` dirs per sub-run (deviation DV2) |
+| 3c | `612e59e` | reindex by model feature order + subset `drop=FALSE` (R-M11, N-P3-1) |
+| 3e | `c724a30` | remove inert `newdata_centre_scale` knob (M-F5/R-M10) |
+| 3b | `50d3d58` | transform provenance decision table + `allow_untransformed_pred` (M-F10, R-M14) |
+| 3d | `93c41e9` | `merge_rdata` exit status; contrast sentinel `quit()` (S-M8, R-L1) |
+| 3b fix | `825a318` | read `DAT_PROCESS_CONFIG` after `load()` (deviation DV4) |
+| 3c completion | `761cace` | `x[i, , drop = FALSE]` at all four loop slice sites (deviation DV3) |
+
+The three `*`-free fixup commits (`cfaee4d`, `825a318`, `761cace`) were discovered during
+execution; see the deviations below. Note `cfaee4d`/`825a318`/`761cace` landed after `3d`
+chronologically but belong to batches 3a/3b/3c respectively.
+
+### 10.2 Red baselines (Step 0, pre-fix tree)
+
+Red chain executed from a git worktree pinned at `9e2a5ea` (pre-fix HEAD) so the main
+tree stayed editable; P1 had already passed on the pre-fix tree in the first (killed)
+run. Verdicts, all matching the §5 predictions:
+
+| Entry | Verdict | Red evidence |
+|---|---|---|
+| PC1 | FAIL (as predicted) | permuted-run `data_subset.csv` differs from original-order run (feature order leaked from CSV); PC1b single-feature predict rc=1 (vector-slice crash) |
+| PC2 | FAIL (as predicted) | PC2a exit 0 (silent skip, wrong numbers); PC2a-opt no opt-out warning; PC2b no provenance message (raw deref behavior) |
+| PC3 | FAIL (as predicted) | no mandatory-flag message (opaque downstream failure instead) |
+| PC4 | FAIL (as predicted, after DV2) | 4a/4b: `-p` validation message absent; 4c: specific `-s` banner absent (generic `check_file` failure instead) |
+| PC5 | FAIL (as predicted) | failed merge exited 0 AND printed "Done!" |
+| PC6 | FAIL (**worse than predicted**) | bad contrast exited **0** — the pre-fix pipeline did not merely die downstream, it completed a full train as a false success |
+
+Red evidence logs archived under `/tmp/pc3_red_evidence/` (session temp; not committed).
+
+### 10.3 Per-batch verification
+
+- **3a:** `bash -n` clean on both pred shells + both sys_init files; `predict_class.sh -h`
+  prints the 2D flow (no `-a`/`.mat`, `$APP_NAME` format line), `connectivity_predict.sh -h`
+  prints the conn flow incl. `-a`. Green: PC3, PC4 pass on the fixed tree.
+- **3c:** `parse()` clean. Green: PC1 main assertion (permuted run byte-identical to
+  original run). Side observation recorded: post-fix `data_subset.csv` column ORDER now
+  follows the model's feature list instead of the CSV order (values identical when aligned
+  by name; verified with `all.equal` on the P1 model). This is the intended R-M11 change:
+  the pre-fix order was only accidentally right when CSV order == model order.
+- **3e:** grep gate clean (zero hits outside `z_legacy/`+`docs/`; the two comment-only
+  mentions were reworded to keep the gate literal); `bash -n` + `parse()` clean; old-style
+  pred config still setting `newdata_centre_scale=TRUE` sources and runs (exit 0,
+  "Config file detected and loaded"); the knob's inertness was established by code read
+  (parsed, never referenced) — the only `data_subset.csv` differences against pre-fix runs
+  are the 3c column-order change above, not the knob.
+- **3b:** `bash -n` + `parse()` clean on all touched files. Green: PC2a/PC2a-opt/PC2b/PC2c
+  all pass. NOTE-branch check (§4.5, manual): `-x -l` train with `minmax_norm=FALSE` +
+  `zscore_standardization=FALSE` (config derived from `config_linear`) persists
+  `dat_transform_param = NULL` with `DAT_PROCESS_CONFIG` present and both flags FALSE;
+  predict exits 0 and logs "NOTE: model trained without transform (both flags FALSE);
+  predicting on raw features." in `PREDICTION_LOG`. This manual test also caught DV4.
+- **3d:** `bash -n src/utils` + `parse()` clean. Green: PC5 (corrupt source -> red "merge
+  failed" error, exit 1, no "Done!"); PC6 (bad contrast -> exit 1 with the contrast
+  banner). Normal merges unaffected: every green train in the suites below ends with the
+  "Done!" merge line and a usable model (P1-P4, G/T/U/RG/GC all pass).
+
+### 10.4 Deviations
+
+- **DV1 (plan doc commit):** the plan document itself was committed (`9e2a5ea`) as its own
+  docs commit between "pre" and Step 0, which the §3 commit map does not list. Rationale:
+  keep the working tree clean for red-baseline runs; no code content.
+- **DV2 (PC4 shared `-o`):** the first PC4 implementation gave all three sub-runs one `-o`
+  dir; PC4a's successful `pred_dat_process` output then satisfied PC4c's `check_file`,
+  turning PC4c's red into a false success (exit 0) and able to mask the green assertion.
+  Fixed by isolating `-o` per sub-run (commit after `69aae3c`); PC4's red was re-verified
+  with isolated dirs (4c red = generic `check_file` failure, banner absent — exactly the
+  §5 prediction). Harness-only change; no product-code impact.
+- **DV3 (N-P3-1 was two drops, not one):** §1.3 predicted the subset-level `drop=FALSE`
+  would fix single-feature prediction "as a side effect". Execution showed a second drop:
+  `x[i, ]` on a single-column data.frame also drops to a plain vector
+  (`[.data.frame` default), and `rbioClass_svm_predict` rejects non-matrix/data.frame
+  newdata ("newdata has to be either a matrix or data.frame object."). Caught by PC1b on
+  the green run (PC1 main assertion was already green). Fixed by `drop = FALSE` at all
+  four loop slice sites in both foreach branches; PC1b re-verified green, multi-feature
+  path unchanged (`drop=FALSE` is a no-op for multi-column slices).
+- **DV4 (3b load-order bug, caught pre-suite by the manual NOTE test):** the first 3b
+  implementation placed the safe `HAS_DAT_CONFIG` read BEFORE `load(MODEL_FILE)`, so
+  `exists()` never saw the loaded objects and EVERY model fell into the provenance error
+  branch. The §4.5 manual NOTE-branch check failed immediately; fixed by moving the read
+  after `load()` in both files. The first green-chain launch was killed when this was
+  noticed (its PC results were contaminated); the relaunched chain is the recorded one.
+
+### 10.5 Green verification (final tree)
+
+- Smoke suite (`run_predict_smoke.sh`, OUT `/tmp/pc3_green`): P1, P2, P3, P4, P5, P0,
+  PC2, PC3, PC4, PC5, PC6 PASS. PC1 recorded FAIL only for PC1b, which predates the DV3
+  fixup commit; PC1b was re-verified green directly after the fix, and the full suite was
+  relaunched on the final tree (results appended in §10.6).
+- Canary suite (`run_canaries.sh`, OUT `/tmp/pc3_green_canaries`): rc=0, zero FAIL lines.
+  G1, G2, T1, T2 (incl. both `verify_transform_fit.R` checks), U1, RG1, RG2, RG3,
+  GC1-GC7 all PASS (GC6/GC7 exit=1 are the intentional sentinel exits their PASS
+  verdicts expect).
+- Not re-run (outside the gate's suite list per §5): `run_canaries_conn.sh`,
+  `run_canaries_conn_reg.sh`. The shared code they exercise (`merge_rdata` happy path,
+  training input processing) is covered by RG1-RG3 (regression trains) and P3 (conn
+  train+predict). The D4 re-gate perm canary from the 2026-12-18 session is a manual,
+  one-off run; Phase 3 touched no perm-warning code path (the four ML scripts are
+  unchanged since that session's commit).
+
+### 10.6 Final-tree smoke re-run (post-DV3)
+
+_(appended when the relaunched full suite completes — see session summary for the
+recorded verdicts)_
