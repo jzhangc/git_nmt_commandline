@@ -47,6 +47,9 @@ if [ $r_script_status -ne 0 ] || [ -z "$r_var" ]; then
 	echo -e "${COLOUR_RED}\nERROR: input data processing step (pred_dat_process_2d.R) failed. Program terminated.${NO_COLOUR}\n" >&2
 	exit 1
 fi
+# S-M1: assign the sentinel BEFORE testing it; a test on the pre-assignment
+# (empty) value made the none_existent/unequal_length branches dead code
+nsamples_to_pred=`echo "${r_var[@]}" | sed -n "1p"`
 if [ "$nsamples_to_pred" == "none_existent" ]; then  # use "$group_summary" (quotations) to avid "too many arguments" error
 	echo -e "${COLOUR_RED}\nERROR: -s or variable not found in the annotation information. Progream terminated.${NO_COLOUR}\n" >&2
 	exit 1
@@ -54,7 +57,6 @@ elif [ "$nsamples_to_pred" == "unequal_length" ]; then
 	echo -e "${COLOUR_RED}\nERROR: annotation information not matching -i input file sample length. Progream terminated.${NO_COLOUR}\n" >&2
 	exit 1
 fi
-nsamples_to_pred=`echo "${r_var[@]}" | sed -n "1p"`
 
 # -- check file and display --
 echo -e "\n"

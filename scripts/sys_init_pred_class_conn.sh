@@ -21,6 +21,7 @@ CORES=1                              # CPU cores for parallel operations
 
 IFLAG=1                               # mandatory flag
 SFLAG=1                               # mandatory flag
+AFLAG=1                               # mandatory flag
 BFLAG=1                               # mandatory flag
 
 # optional flag values
@@ -61,6 +62,13 @@ else
 	while getopts ":p:i:a:s:b:m:o:" opt; do
 		case $opt in
 			p)
+				# S-L4: validate cores at the shell layer; pred_classif.R only
+				# clamps values ABOVE detectCores(), so 0/NA/non-numeric would
+				# otherwise reach makeCluster()/comparisons as garbage
+				if ! [[ "$OPTARG" =~ ^[1-9][0-9]*$ ]]; then
+					echo -e "${COLOUR_RED}\nERROR: -p requires a positive integer (number of cores).${NO_COLOUR}\n" >&2
+					exit 1
+				fi
 				PSETTING=TRUE  # note: PSETTING is to be passed to R. therefore a separate variable is used
 				CORES=$OPTARG
 				;;
@@ -118,13 +126,13 @@ else
 				MODEL_FILE=$(path_resolve $OPTARG)
 				if ! [ -f "$MODEL_FILE" ]; then
 					# >&2 means assign file descripter 2 (stderr). >&1 means assign to file descripter 1 (stdout)
-					echo -e "${COLOUR_RED}\nERROR: -l SVM model file not found.${NO_COLOUR}\n" >&2
+					echo -e "${COLOUR_RED}\nERROR: -b SVM model file not found.${NO_COLOUR}\n" >&2
 					exit 1  # exit 1: terminating with error
 				fi
 
 				MODEL_FILENAME=`basename "$MODEL_FILE"`
 				if [ ${MODEL_FILENAME: -6} != ".Rdata" ]; then
-					echo -e "${COLOUR_RED}\nERROR: -l SMV model file needs to be .Rdata format.${NO_COLOUR}\n" >&2
+					echo -e "${COLOUR_RED}\nERROR: -b SVM model file needs to be .Rdata format.${NO_COLOUR}\n" >&2
 					exit 1  # exit 1: terminating with error
 				fi
 
@@ -179,4 +187,4 @@ else
 fi
 
 # ------ mandatory flag check ------
-mand_flag_check "IFLAG:-i" "SFLAG:-s" "BFLAG:-b"
+mand_flag_check "IFLAG:-i" "SFLAG:-s" "AFLAG:-a" "BFLAG:-b"

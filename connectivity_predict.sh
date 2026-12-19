@@ -47,6 +47,10 @@ if [ $r_script_status -ne 0 ] || [ -z "$r_var" ]; then
 	echo -e "${COLOUR_RED}\nERROR: input data processing step (pred_dat_process.R) failed. Program terminated.${NO_COLOUR}\n" >&2
 	exit 1
 fi
+# S-M2: assign the sentinels BEFORE testing/echoing them; the else branch used
+# to echo the pre-assignment (empty) value and the tests were dead code
+mat_dim=`echo "${r_var[@]}" | sed -n "1p"`  # pipe to sed to print the second line (i.e. 1p)
+nsamples_to_pred=`echo "${r_var[@]}" | sed -n "2p"`
 if [ "$mat_dim" == "none_existent" ]; then  # use "$group_summary" (quotations) to avid "too many arguments" error
 	echo -e "${COLOUR_RED}\nERROR: -s or variable not found in the -a annotation file. Program terminated.${NO_COLOUR}\n" >&2
 	exit 1
@@ -56,8 +60,6 @@ elif [ "$mat_dim" == "unequal_length" ]; then
 else
 	echo -e "$mat_dim"
 fi
-mat_dim=`echo "${r_var[@]}" | sed -n "1p"`  # pipe to sed to print the second line (i.e. 1p)
-nsamples_to_pred=`echo "${r_var[@]}" | sed -n "2p"`
 
 # -- check file and display --
 echo -e "\n"

@@ -3,16 +3,15 @@
 
 # --- help var ---
 HELP="\n
-Format: ./connectivity_predict.sh <INPUTS> [OPTIONS]\n
+Format: $APP_NAME <INPUTS> [OPTIONS]\n
 Current version: $VERSION\n
 \n
 -h, --help: This help information.\n
 --version: Display current version number.\n
 \n
 <INPUTS>: Mandatory\n
--i <file>: Input .mat file. Make sure to have 3 dimensions, even if only one matrix: MxNx1\n
--a <file>: Sample annotation file (i.e. sample meta data) with full path. Needs to be a .csv file.\n
--s <string>: Sample ID variable name from -a file.\n
+-i <file>: Input 2D CSV file. \n
+-s <string>: Sample ID variable name from the -i input file.\n
 -b <file>: Input .RData SVM model file with full path. \n
 \n
 [OPTIONS]: Optional\n
